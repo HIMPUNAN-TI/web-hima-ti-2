@@ -50,13 +50,28 @@
                                 <div class="mb-3">
                                     @if ($payment->proof_of_payment)
                                         <div class="mb-2">
+                                            @php
+                                                $proofUrl = $payment->registration_code 
+                                                    ? route('landing.payments.proof', $payment->registration_code)
+                                                    : asset('image/proof_of_payments/' . $payment->proof_of_payment);
+                                            @endphp
+
                                             @if (Str::of($payment->proof_of_payment)->lower()->endsWith(['.pdf']))
-                                                <a href="{{ asset('image/proof_of_payments/' . $payment->proof_of_payment) }}"
-                                                    target="_blank" class="btn btn-outline-primary btn-sm">Lihat PDF</a>
+                                                <a href="{{ $proofUrl }}"
+                                                    target="_blank" class="btn btn-outline-primary btn-sm">
+                                                    Lihat PDF
+                                                </a>
                                             @else
-                                                <img src="{{ asset('image/proof_of_payments/' . $payment->proof_of_payment) }}"
-                                                    alt="Bukti Pembayaran" class="img-fluid rounded border"
-                                                    style="max-height: 320px;">
+                                                <a href="{{ $proofUrl }}" target="_blank" title="Klik untuk memperbesar">
+                                                    <img src="{{ $proofUrl }}"
+                                                        alt="Bukti Pembayaran" class="img-fluid rounded border shadow-sm"
+                                                        style="max-height: 360px;">
+                                                </a>
+                                                <div class="mt-1">
+                                                    <a href="{{ $proofUrl }}" target="_blank" class="text-muted small">
+                                                        Buka di tab baru
+                                                    </a>
+                                                </div>
                                             @endif
                                         </div>
                                     @else

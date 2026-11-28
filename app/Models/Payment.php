@@ -20,8 +20,18 @@ class Payment extends Model
         'institution',
         'status',
         'decline_reason',
-        'proof_of_payment'
+        'proof_of_payment',
+        'payment_due_at',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'payment_due_at' => 'datetime',
+            'created_at' => 'datetime',
+            'updated_at' => 'datetime',
+        ];
+    }
 
     const STATUS_UNPAID = 'menunggu pembayaran';
     const STATUS_PENDING = 'menunggu verifikasi';
@@ -65,7 +75,37 @@ class Payment extends Model
     }
 
     /**
-     * Get public URL for proof of payment file.
+     * Batas waktu pembayaran (effective payment due date).
+     * Mengutamakan payment_due_at, atau batas akhir registrasi event (23:59:59).
+     */
+    public function getEffectiveDueDateAttribute(): ?\Carbon\Carbon
+    {
+        if ($this->payment_due_at) {
+            return $this->payment_due_at;
+        }
+
+        if ($this->event && $this->event->regist_end_date) {
+            return \Carbon\Carbon::parse($this->event->regist_end_date)->endOfDay();
+        }
+
+        return null;
+    }
+
+    /**
+     * Periksa apakah batas waktu pembayaran sudah lewat.
+     */
+    public function isPaymentExpired(): bool
+    {
+        $dueDate = $this->effective_due_date;
+        if (!$dueDate) {
+            return false;
+        }
+
+        return now()->greaterThan($dueDate);
+    }
+
+    /**
+     * Get URL for proof of payment file.
      */
     public function getProofOfPaymentUrlAttribute(): ?string
     {
@@ -73,6 +113,10 @@ class Payment extends Model
             return null;
         }
 
-        return asset('images/proof_of_payments/' . $this->proof_of_payment);
+        if (\Illuminate\Support\Str::startsWith($this->proof_of_payment, ['http://', 'https://'])) {
+            return $this->proof_of_payment;
+        }
+
+        return route('landing.payments.proof', $this->registration_code);
     }
 }

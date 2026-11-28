@@ -187,24 +187,44 @@
                                         @endif
 
                                         <!-- Action Buttons -->
-                                        <div class="flex flex-wrap gap-3">
+                                        <div class="flex flex-wrap items-center gap-3">
+                                            @if ($registration->status === 'menunggu pembayaran' && !$registration->isPaymentExpired())
+                                                <a href="{{ route('landing.payments.pay', $registration->registration_code) }}"
+                                                    class="btn btn-warning btn-sm text-white font-semibold">
+                                                    <i class="fa-solid fa-credit-card mr-2"></i>
+                                                    Bayar Sekarang
+                                                </a>
+                                            @elseif ($registration->status === 'ditolak' && !$registration->isPaymentExpired())
+                                                <a href="{{ route('landing.payments.pay', $registration->registration_code) }}"
+                                                    class="btn btn-error btn-sm text-white font-semibold">
+                                                    <i class="fa-solid fa-arrow-up-from-bracket mr-2"></i>
+                                                    Unggah Ulang Bukti
+                                                </a>
+                                            @elseif ($registration->status === 'menunggu verifikasi' || $registration->status === 'pending')
+                                                <a href="{{ route('landing.payments.pay', $registration->registration_code) }}"
+                                                    class="btn btn-info btn-sm text-white">
+                                                    <i class="fa-solid fa-clock-rotate-left mr-2"></i>
+                                                    Detail Pembayaran
+                                                </a>
+                                            @endif
+
                                             @if ($registration->event)
                                                 <a href="{{ route('landing.events.detail', $registration->event->id) }}"
                                                     class="btn btn-outline btn-primary btn-sm">
                                                     <i class="fa-solid fa-eye mr-2"></i>
-                                                    Lihat Detail Event
+                                                    Lihat Event
                                                 </a>
                                             @endif
 
                                             @if ($registration->proof_of_payment)
-                                                <a href="{{ asset('image/proof_of_payments/' . $registration->proof_of_payment) }}"
+                                                <a href="{{ route('landing.payments.proof', $registration->registration_code) }}"
                                                     target="_blank" class="btn btn-outline btn-secondary btn-sm">
                                                     <i class="fa-solid fa-file-invoice mr-2"></i>
                                                     Lihat Bukti Bayar
                                                 </a>
                                             @endif
 
-                                            @if ($registration->status === 'valid')
+                                            @if ($registration->status === 'valid' || $registration->status === 'terdaftar')
                                                 <span class="btn btn-outline btn-success btn-sm pointer-events-none">
                                                     <i class="fa-solid fa-check-double mr-2"></i>
                                                     Terdaftar

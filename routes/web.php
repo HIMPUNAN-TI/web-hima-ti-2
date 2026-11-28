@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BankAccountController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\ForgotPasswordController;
@@ -98,7 +99,14 @@ Route::middleware('auth')->group(function () {
         Route::get('/events/{id}/register', [LandingPageController::class, 'eventRegister'])->name('landing.events.register');
         Route::post('/events/{id}/register', [LandingPageController::class, 'submitEventRegistration'])->name('landing.events.register.submit');
         Route::get('/my-events', [LandingPageController::class, 'myEvents'])->name('landing.profile.my-events');
+
+        // Pembayaran Kegiatan (Requirement 4)
+        Route::get('/payments/{code}', [LandingPageController::class, 'paymentPage'])->name('landing.payments.pay');
+        Route::post('/payments/{code}/upload', [LandingPageController::class, 'submitPaymentProof'])->name('landing.payments.submit');
     });
+
+    // Akses Bukti Pembayaran Privat dengan Otorisasi (Requirement 4 & 10)
+    Route::get('/payments/{code}/proof', [LandingPageController::class, 'viewProofOfPayment'])->name('landing.payments.proof');
 
     // Admin Area
     Route::middleware('role:admin')->prefix('admin')->group(function () {
@@ -108,6 +116,8 @@ Route::middleware('auth')->group(function () {
         Route::resource('members', MembersController::class);
         Route::resource('events', EventController::class);
         Route::resource('payments', PaymentController::class)->only(['index', 'show', 'update', 'destroy']);
+        Route::resource('bank-accounts', BankAccountController::class);
+        Route::patch('bank-accounts/{bank_account}/toggle', [BankAccountController::class, 'toggleActive'])->name('bank-accounts.toggle');
         Route::resource('attendances', AttendanceController::class)->only(['index']);
     });
 });

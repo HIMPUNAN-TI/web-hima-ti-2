@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Contact;
 use App\Models\Event;
 use App\Models\Payment;
+use App\Models\BankAccount;
+use App\Services\CloudflareR2Service;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -173,24 +175,27 @@ class LandingPageController extends Controller
             ]);
         }
 
-        // Handle payment proof upload jika disertakan
-        $paymentProofName = null;
-        if ($request->hasFile('payment_proof')) {
-            $paymentProofFile = $request->file('payment_proof');
-            $paymentProofName = time() . '_payment_proof_' . $paymentProofFile->getClientOriginalName();
-            
-            if (!is_dir(public_path('image/proof_of_payments'))) {
-                mkdir(public_path('image/proof_of_payments'), 0755, true);
-            }
-            
-            $paymentProofFile->move(public_path('image/proof_of_payments'), $paymentProofName);
-        }
-
         // Requirement 3: Generate nomor unik pendaftaran
         $registrationCode = Payment::generateRegistrationCode($event->id);
 
-        // Requirement 3: Tentukan status pendaftaran
-        // Kegiatan gratis langsung 'terdaftar', kegiatan berbayar 'menunggu pembayaran' (atau 'menunggu verifikasi' jika bukti langsung diunggah)
+        // Handle payment proof upload jika disertakan (Requirement 4: Cloudflare R2 / local fallback)
+        $paymentProofName = null;
+        if ($request->hasFile('payment_proof')) {
+            $paymentProofName = CloudflareR2Service::uploadProofOfPayment(
+                $request->file('payment_proof'),
+                $registrationCode
+            );
+        }
+
+        // Hitung batas waktu pembayaran (payment_due_at)
+        $paymentDueAt = null;
+        if (!$event->isFree()) {
+            $registEnd = \Carbon\Carbon::parse($event->regist_end_date)->endOfDay();
+            $twentyFourHoursLater = now()->addHours(24);
+            $paymentDueAt = $twentyFourHoursLater->lessThan($registEnd) ? $twentyFourHoursLater : $registEnd;
+        }
+
+        // Requirement 3 & 4: Tentukan status pendaftaran
         if ($event->isFree()) {
             $status = Payment::STATUS_REGISTERED;
             $successMsg = "Pendaftaran berhasil! Anda telah resmi terdaftar pada kegiatan gratis ini dengan nomor pendaftaran: $registrationCode.";
@@ -198,7 +203,7 @@ class LandingPageController extends Controller
             $status = $paymentProofName ? Payment::STATUS_PENDING : Payment::STATUS_UNPAID;
             $successMsg = $paymentProofName 
                 ? "Pendaftaran berhasil dengan nomor $registrationCode! Bukti pembayaran telah diterima dan sedang menunggu verifikasi panitia."
-                : "Pendaftaran berhasil dengan nomor unik $registrationCode! Status Anda saat ini Menunggu Pembayaran. Silakan selesaikan pembayaran.";
+                : "Pendaftaran berhasil dengan nomor unik $registrationCode! Silakan lakukan pembayaran sebelum batas waktu berakhir.";
         }
 
         Payment::create([
@@ -212,7 +217,12 @@ class LandingPageController extends Controller
             'telephone_number' => $request->phone,
             'status' => $status,
             'proof_of_payment' => $paymentProofName,
+            'payment_due_at' => $paymentDueAt,
         ]);
+
+        if (!$event->isFree() && !$paymentProofName) {
+            return redirect()->route('landing.payments.pay', $registrationCode)->with('success', $successMsg);
+        }
 
         return redirect()->route('landing.profile.my-events')->with('success', $successMsg);
     }
@@ -267,5 +277,109 @@ class LandingPageController extends Controller
         ]);
 
         return redirect()->route('landing.contact.index')->with('success', 'Pesan Anda berhasil dikirim! Kami akan menghubungi Anda segera.');
+    }
+
+    /**
+     * Halaman instruksi dan formulir pembayaran peserta (Requirement 4).
+     */
+    public function paymentPage($code)
+    {
+        $payment = Payment::with('event')->where('registration_code', $code)->firstOrFail();
+
+        $user = Auth::user();
+        if ($user->role !== 'admin' && $payment->member_id !== $user->member?->id) {
+            abort(403, 'Anda tidak memiliki hak akses untuk pendaftaran ini.');
+        }
+
+        // Jika kegiatan gratis, arahkan ke daftar event saya
+        if ($payment->event?->isFree()) {
+            return redirect()->route('landing.profile.my-events')
+                ->with('info', 'Kegiatan ini gratis dan tidak memerlukan pembayaran.');
+        }
+
+        // Jika sudah kedaluwarsa dan status masih menunggu pembayaran, update ke kedaluwarsa
+        if ($payment->status === Payment::STATUS_UNPAID && $payment->isPaymentExpired()) {
+            $payment->update(['status' => Payment::STATUS_EXPIRED]);
+        }
+
+        $bankAccounts = BankAccount::active()->get();
+        $title = 'Instruksi Pembayaran - ' . ($payment->event->name ?? 'Kegiatan');
+
+        return view('landing.payments.pay', compact('payment', 'bankAccounts', 'title'));
+    }
+
+    /**
+     * Unggah bukti transfer pembayaran oleh peserta (Requirement 4).
+     */
+    public function submitPaymentProof(Request $request, $code)
+    {
+        $payment = Payment::with('event')->where('registration_code', $code)->firstOrFail();
+
+        $user = Auth::user();
+        if ($user->role !== 'admin' && $payment->member_id !== $user->member?->id) {
+            abort(403, 'Anda tidak memiliki hak akses untuk pendaftaran ini.');
+        }
+
+        // Periksa batas waktu pembayaran
+        if ($payment->isPaymentExpired()) {
+            return redirect()->back()->with('error', 'Batas waktu pembayaran untuk kegiatan ini telah berakhir.');
+        }
+
+        if (in_array($payment->status, [Payment::STATUS_VALID, Payment::STATUS_REGISTERED])) {
+            return redirect()->back()->with('info', 'Pendaftaran Anda sudah dinyatakan valid dan terdaftar.');
+        }
+
+        $request->validate([
+            'proof_of_payment' => 'required|file|mimes:jpg,jpeg,png,pdf|max:2048',
+        ], [
+            'proof_of_payment.required' => 'File bukti pembayaran wajib diunggah.',
+            'proof_of_payment.file' => 'File bukti pembayaran tidak valid.',
+            'proof_of_payment.mimes' => 'Format bukti pembayaran harus berupa JPG, PNG, atau PDF.',
+            'proof_of_payment.max' => 'Ukuran file bukti pembayaran maksimal adalah 2 MB.',
+        ]);
+
+        $uploadedFilename = CloudflareR2Service::uploadProofOfPayment(
+            $request->file('proof_of_payment'),
+            $payment->registration_code,
+            $payment->proof_of_payment
+        );
+
+        $payment->update([
+            'proof_of_payment' => $uploadedFilename,
+            'status' => Payment::STATUS_PENDING, // 'menunggu verifikasi'
+            'decline_reason' => null,
+        ]);
+
+        return redirect()->route('landing.payments.pay', $payment->registration_code)
+            ->with('success', 'Bukti pembayaran berhasil diunggah! Status pembayaran Anda kini Menunggu Verifikasi oleh panitia.');
+    }
+
+    /**
+     * Tampilkan atau unduh bukti pembayaran secara privat dengan otorisasi (Requirement 4 & 10).
+     */
+    public function viewProofOfPayment($code)
+    {
+        $payment = Payment::where('registration_code', $code)->firstOrFail();
+
+        $user = Auth::user();
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        if ($user->role !== 'admin' && $payment->member_id !== $user->member?->id) {
+            abort(403, 'Anda tidak memiliki izin untuk melihat berkas bukti pembayaran ini.');
+        }
+
+        if (empty($payment->proof_of_payment)) {
+            abort(404, 'Bukti pembayaran belum diunggah.');
+        }
+
+        $result = CloudflareR2Service::viewProof($payment->proof_of_payment);
+
+        if (is_string($result)) {
+            return redirect()->away($result);
+        }
+
+        return $result;
     }
 }
