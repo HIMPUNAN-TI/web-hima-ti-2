@@ -334,11 +334,11 @@
                                         Anda telah resmi terdaftar pada kegiatan ini. Kuitansi resmi telah diterbitkan.
                                     </p>
                                     <div class="flex flex-col sm:flex-row gap-2 justify-center">
-                                        <a href="{{ route('landing.payments.receipt', $payment->registration_code) }}" class="btn btn-success btn-sm text-white gap-2">
-                                            <i class="fa-solid fa-file-pdf"></i> Unduh Kuitansi (PDF)
+                                        <a href="{{ route('landing.payments.ticket', $payment->registration_code) }}" class="btn btn-primary btn-sm text-white gap-2">
+                                            <i class="fa-solid fa-qrcode"></i> Lihat Tiket (QR)
                                         </a>
-                                        <a href="{{ route('landing.profile.my-events') }}" class="btn btn-outline btn-primary btn-sm gap-2">
-                                            <i class="fa-solid fa-arrow-left"></i> Event Saya
+                                        <a href="{{ route('landing.payments.receipt', $payment->registration_code) }}" class="btn btn-outline btn-success btn-sm gap-2">
+                                            <i class="fa-solid fa-file-pdf"></i> Kuitansi (PDF)
                                         </a>
                                     </div>
                                 </div>

@@ -100,10 +100,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/events/{id}/register', [LandingPageController::class, 'submitEventRegistration'])->name('landing.events.register.submit');
         Route::get('/my-events', [LandingPageController::class, 'myEvents'])->name('landing.profile.my-events');
 
-        // Pembayaran Kegiatan (Requirement 4)
+        // Pembayaran & Tiket Kegiatan (Requirement 4, 6 & 7)
         Route::get('/payments/{code}', [LandingPageController::class, 'paymentPage'])->name('landing.payments.pay');
         Route::post('/payments/{code}/upload', [LandingPageController::class, 'submitPaymentProof'])->name('landing.payments.submit');
         Route::get('/payments/{code}/receipt', [LandingPageController::class, 'downloadReceipt'])->name('landing.payments.receipt');
+        Route::get('/payments/{code}/ticket', [LandingPageController::class, 'showTicket'])->name('landing.payments.ticket');
+        Route::get('/payments/{code}/ticket/download', [LandingPageController::class, 'downloadTicket'])->name('landing.payments.ticket.download');
     });
 
     // Akses Bukti Pembayaran Privat dengan Otorisasi (Requirement 4 & 10)
@@ -120,6 +122,11 @@ Route::middleware('auth')->group(function () {
         Route::resource('payments', PaymentController::class)->only(['index', 'show', 'update', 'destroy']);
         Route::resource('bank-accounts', BankAccountController::class);
         Route::patch('bank-accounts/{bank_account}/toggle', [BankAccountController::class, 'toggleActive'])->name('bank-accounts.toggle');
-        Route::resource('attendances', AttendanceController::class)->only(['index']);
+
+        // Absensi & Pemindai QR Code (Requirement 7)
+        Route::get('attendances', [AttendanceController::class, 'index'])->name('attendances.index');
+        Route::get('attendances/{event}/scan', [AttendanceController::class, 'scan'])->name('attendances.scan');
+        Route::post('attendances/{event}/check-in', [AttendanceController::class, 'checkIn'])->name('attendances.check-in');
+        Route::get('attendances/{event}/list', [AttendanceController::class, 'list'])->name('attendances.list');
     });
 });

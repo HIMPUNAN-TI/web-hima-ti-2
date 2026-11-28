@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\BankAccount;
 use App\Services\CloudflareR2Service;
 use App\Services\ReceiptService;
+use App\Services\TicketService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -196,10 +197,12 @@ class LandingPageController extends Controller
             $paymentDueAt = $twentyFourHoursLater->lessThan($registEnd) ? $twentyFourHoursLater : $registEnd;
         }
 
-        // Requirement 3 & 4: Tentukan status pendaftaran
+        // Requirement 3 & 4 & 7: Tentukan status pendaftaran dan tiket (untuk kegiatan gratis langsung terbit tiket)
+        $ticketCode = null;
         if ($event->isFree()) {
             $status = Payment::STATUS_REGISTERED;
-            $successMsg = "Pendaftaran berhasil! Anda telah resmi terdaftar pada kegiatan gratis ini dengan nomor pendaftaran: $registrationCode.";
+            $ticketCode = Payment::generateTicketCode();
+            $successMsg = "Pendaftaran berhasil! Anda telah resmi terdaftar pada kegiatan gratis ini. Tiket QR Anda sudah tersedia (No. Registrasi: $registrationCode).";
         } else {
             $status = $paymentProofName ? Payment::STATUS_PENDING : Payment::STATUS_UNPAID;
             $successMsg = $paymentProofName 
@@ -209,6 +212,7 @@ class LandingPageController extends Controller
 
         Payment::create([
             'registration_code' => $registrationCode,
+            'ticket_code' => $ticketCode,
             'event_id' => $event->id,
             'member_id' => $member->id,
             'name' => $request->name,
@@ -412,5 +416,56 @@ class LandingPageController extends Controller
         }
 
         return ReceiptService::downloadPdf($payment);
+    }
+
+    /**
+     * Halaman E-Tiket QR Code Peserta (Requirement 7).
+     */
+    public function showTicket($code)
+    {
+        $payment = Payment::with(['event', 'attendance'])->where('registration_code', $code)->firstOrFail();
+
+        $user = Auth::user();
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        if ($user->role !== 'admin' && $payment->member_id !== $user->member?->id) {
+            abort(403, 'Anda tidak memiliki hak akses untuk melihat tiket ini.');
+        }
+
+        if (!$payment->isRegistered()) {
+            return redirect()->route('landing.profile.my-events')
+                ->with('error', 'Tiket QR hanya tersedia bagi peserta yang telah berstatus Terdaftar / Lunas.');
+        }
+
+        $ticketCode = TicketService::ensureTicketCode($payment);
+        $qrDataUri = TicketService::generateQrDataUri($ticketCode);
+        $title = 'E-Tiket - ' . ($payment->event->name ?? 'Kegiatan');
+
+        return view('landing.payments.ticket', compact('payment', 'ticketCode', 'qrDataUri', 'title'));
+    }
+
+    /**
+     * Unduh E-Tiket QR Code dalam format PDF (Requirement 7).
+     */
+    public function downloadTicket($code)
+    {
+        $payment = Payment::with('event')->where('registration_code', $code)->firstOrFail();
+
+        $user = Auth::user();
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        if ($user->role !== 'admin' && $payment->member_id !== $user->member?->id) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengunduh tiket ini.');
+        }
+
+        if (!$payment->isRegistered()) {
+            return redirect()->back()->with('error', 'Tiket PDF hanya tersedia bagi peserta yang telah berstatus Terdaftar / Lunas.');
+        }
+
+        return TicketService::downloadTicketPdf($payment);
     }
 }

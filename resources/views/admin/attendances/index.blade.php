@@ -217,10 +217,8 @@
                                         </div>
 
                                         @php
-                                            $totalRegistrations = $event->registrations->count();
-                                            $attendedCount = $event->registrations
-                                                ->where('attendance_status', 'attended')
-                                                ->count();
+                                            $totalRegistrations = $event->total_registered ?? 0;
+                                            $attendedCount = $event->total_attended ?? 0;
 
                                             $now = now();
                                             $registStart = $event->regist_start_date;
@@ -269,23 +267,31 @@
                                         <!-- Action Buttons -->
                                         <div class="row g-2">
                                             <div class="col-12">
-                                                <a href="#" class="btn btn-primary btn-dashboard">
+                                                <a href="{{ route('attendances.scan', $event->id) }}" class="btn btn-primary btn-dashboard">
                                                     <svg xmlns="http://www.w3.org/2000/svg"
-                                                        class="icon icon-tabler icon-tabler-layout-dashboard me-1"
+                                                        class="icon icon-tabler icon-tabler-qrcode me-1"
                                                         width="20" height="20" viewBox="0 0 24 24"
                                                         stroke-width="2" stroke="currentColor" fill="none"
                                                         stroke-linecap="round" stroke-linejoin="round">
                                                         <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-                                                        <path d="M4 4h6v8h-6z"></path>
-                                                        <path d="M4 16h6v4h-6z"></path>
-                                                        <path d="M14 12h6v8h-6z"></path>
-                                                        <path d="M14 4h6v4h-6z"></path>
+                                                        <path d="M4 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                                                        <path d="M7 17l0 .01"></path>
+                                                        <path d="M14 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                                                        <path d="M7 7l0 .01"></path>
+                                                        <path d="M4 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"></path>
+                                                        <path d="M17 7l0 .01"></path>
+                                                        <path d="M14 14l3 0"></path>
+                                                        <path d="M20 14l0 .01"></path>
+                                                        <path d="M14 14l0 3"></path>
+                                                        <path d="M14 20l3 0"></path>
+                                                        <path d="M17 17l3 0"></path>
+                                                        <path d="M20 17l0 3"></path>
                                                     </svg>
-                                                    Dashboard Absensi
+                                                    Scan QR Kehadiran
                                                 </a>
                                             </div>
                                             <div class="col-12">
-                                                <a href="#" class="btn btn-outline-primary btn-list-attendee">
+                                                <a href="{{ route('attendances.list', $event->id) }}" class="btn btn-outline-primary btn-list-attendee">
                                                     <svg xmlns="http://www.w3.org/2000/svg"
                                                         class="icon icon-tabler icon-tabler-users me-1" width="20"
                                                         height="20" viewBox="0 0 24 24" stroke-width="2"
@@ -297,7 +303,7 @@
                                                         <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
                                                         <path d="M21 21v-2a4 4 0 0 0 -3 -3.85"></path>
                                                     </svg>
-                                                    Daftar Absen
+                                                    Daftar Hadir Peserta
                                                 </a>
                                             </div>
                                         </div>

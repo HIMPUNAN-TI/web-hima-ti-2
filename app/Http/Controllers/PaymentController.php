@@ -68,9 +68,12 @@ class PaymentController extends Controller
             $payment->status = $validated['status'];
 
             if ($validated['status'] === Payment::STATUS_VALID) {
-                // Requirement 5 & 6: Pembayaran disetujui -> status valid, terdaftar, generate kuitansi & tanggal verifikasi
+                // Requirement 5, 6 & 7: Pembayaran disetujui -> status valid, generate kuitansi, tiket QR, & tanggal verifikasi
                 if (empty($payment->receipt_number)) {
                     $payment->receipt_number = Payment::generateReceiptNumber();
+                }
+                if (empty($payment->ticket_code)) {
+                    $payment->ticket_code = Payment::generateTicketCode();
                 }
                 $payment->verified_at = now();
                 $payment->verified_by = Auth::id();

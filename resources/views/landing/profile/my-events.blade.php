@@ -225,14 +225,15 @@
                                             @endif
 
                                             @if ($registration->status === 'valid' || $registration->status === 'terdaftar')
-                                                <span class="btn btn-outline btn-success btn-sm pointer-events-none">
-                                                    <i class="fa-solid fa-check-double mr-2"></i>
-                                                    Terdaftar
-                                                </span>
+                                                <a href="{{ route('landing.payments.ticket', $registration->registration_code) }}"
+                                                    class="btn btn-primary btn-sm text-white">
+                                                    <i class="fa-solid fa-qrcode mr-2"></i>
+                                                    Lihat Tiket (QR)
+                                                </a>
 
                                                 @if ($registration->event && !$registration->event->isFree())
                                                     <a href="{{ route('landing.payments.receipt', $registration->registration_code) }}"
-                                                        class="btn btn-success btn-sm text-white">
+                                                        class="btn btn-outline btn-success btn-sm">
                                                         <i class="fa-solid fa-file-pdf mr-2"></i>
                                                         Unduh Kuitansi
                                                     </a>

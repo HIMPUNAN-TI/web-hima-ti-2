@@ -2,22 +2,172 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Attendance;
 use App\Models\Event;
+use App\Models\Payment;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class AttendanceController extends Controller
 {
-        /**
-     * Display a listing of the resource.
+    /**
+     * Daftar kegiatan untuk pengelolaan absensi.
      */
     public function index()
     {
-        $events = Event::orderByDesc('id')->get();
-        $viewData = [
-            'title' => 'Attendances',
+        $events = Event::orderByDesc('id')->get()->map(function ($event) {
+            $event->total_registered = Payment::where('event_id', $event->id)
+                ->whereIn('status', [Payment::STATUS_VALID, Payment::STATUS_REGISTERED])
+                ->count();
+            $event->total_attended = Attendance::where('event_id', $event->id)->count();
+            return $event;
+        });
+
+        return view('admin.attendances.index', [
+            'title' => 'Absensi & Kehadiran',
             'events' => $events,
-        ];
-        
-        return view('admin.attendances.index', $viewData);
+        ]);
+    }
+
+    /**
+     * Halaman Pemindai QR Code (Scanner) untuk kegiatan tertentu.
+     */
+    public function scan(Event $event)
+    {
+        $totalRegistered = Payment::where('event_id', $event->id)
+            ->whereIn('status', [Payment::STATUS_VALID, Payment::STATUS_REGISTERED])
+            ->count();
+
+        $totalAttended = Attendance::where('event_id', $event->id)->count();
+
+        $recentAttendances = Attendance::with(['payment'])
+            ->where('event_id', $event->id)
+            ->orderByDesc('checked_in_at')
+            ->take(10)
+            ->get();
+
+        return view('admin.attendances.scan', [
+            'title' => 'Scan QR Kehadiran - ' . $event->name,
+            'event' => $event,
+            'totalRegistered' => $totalRegistered,
+            'totalAttended' => $totalAttended,
+            'recentAttendances' => $recentAttendances,
+        ]);
+    }
+
+    /**
+     * Proses validasi QR Code & catat kehadiran peserta (JSON API).
+     */
+    public function checkIn(Request $request, Event $event)
+    {
+        $request->validate([
+            'code' => 'required|string|max:100',
+        ]);
+
+        $code = trim($request->code);
+
+        // Cari tiket berdasarkan ticket_code atau registration_code
+        $payment = Payment::with('event')
+            ->where('ticket_code', $code)
+            ->orWhere('registration_code', $code)
+            ->first();
+
+        // 1. Periksa apakah tiket valid / ditemukan
+        if (!$payment) {
+            return response()->json([
+                'success' => false,
+                'status' => 'invalid',
+                'message' => "Tiket dengan kode '{$code}' tidak ditemukan di sistem.",
+            ], 404);
+        }
+
+        // 2. Periksa kesesuaian tiket dengan kegiatan yang sedang dipindai
+        if ((int) $payment->event_id !== (int) $event->id) {
+            $registeredEventName = $payment->event->name ?? 'Kegiatan Lain';
+            return response()->json([
+                'success' => false,
+                'status' => 'wrong_event',
+                'message' => "Tiket tidak sesuai dengan kegiatan ini! Tiket milik {$payment->name} terdaftar untuk: {$registeredEventName}.",
+            ], 422);
+        }
+
+        // 3. Periksa status pendaftaran peserta (wajib Terdaftar / Valid)
+        if (!$payment->isRegistered()) {
+            return response()->json([
+                'success' => false,
+                'status' => 'unpaid',
+                'message' => "Tiket belum aktif/sah! Status peserta {$payment->name} saat ini: " . strtoupper($payment->status) . ".",
+            ], 422);
+        }
+
+        // 4. Mencegah pencatatan kehadiran ganda
+        $existingAttendance = Attendance::where('payment_id', $payment->id)->first();
+        if ($existingAttendance) {
+            return response()->json([
+                'success' => false,
+                'status' => 'duplicate',
+                'message' => "Kehadiran Ganda Ditolak! {$payment->name} sudah tercatat hadir sebelumnya pada " . $existingAttendance->checked_in_at->format('H:i:s, d M Y') . ".",
+                'participant' => [
+                    'name' => $payment->name,
+                    'nim' => $payment->nim ?? '-',
+                    'institution' => $payment->institution,
+                    'ticket_code' => $payment->ticket_code,
+                    'checked_in_at' => $existingAttendance->checked_in_at->format('H:i:s'),
+                ],
+            ], 409);
+        }
+
+        // Pastikan tiket memiliki ticket_code
+        if (empty($payment->ticket_code)) {
+            $payment->update(['ticket_code' => Payment::generateTicketCode()]);
+        }
+
+        // 5. Catat kehadiran baru
+        $attendance = Attendance::create([
+            'event_id' => $event->id,
+            'payment_id' => $payment->id,
+            'ticket_code' => $payment->ticket_code,
+            'scanned_by' => Auth::id(),
+            'checked_in_at' => now(),
+        ]);
+
+        $totalAttended = Attendance::where('event_id', $event->id)->count();
+
+        return response()->json([
+            'success' => true,
+            'status' => 'checked_in',
+            'message' => "Kehadiran berhasil dicatat untuk {$payment->name}!",
+            'total_attended' => $totalAttended,
+            'participant' => [
+                'name' => $payment->name,
+                'nim' => $payment->nim ?? '-',
+                'institution' => $payment->institution,
+                'ticket_code' => $payment->ticket_code,
+                'checked_in_at' => $attendance->checked_in_at->format('H:i:s'),
+            ],
+        ], 200);
+    }
+
+    /**
+     * Halaman daftar kehadiran peserta untuk suatu kegiatan.
+     */
+    public function list(Event $event)
+    {
+        $participants = Payment::with(['attendance.scanner'])
+            ->where('event_id', $event->id)
+            ->whereIn('status', [Payment::STATUS_VALID, Payment::STATUS_REGISTERED])
+            ->orderBy('name')
+            ->get();
+
+        $totalRegistered = $participants->count();
+        $totalAttended = $participants->filter(fn ($p) => $p->attendance !== null)->count();
+
+        return view('admin.attendances.list', [
+            'title' => 'Daftar Hadir - ' . $event->name,
+            'event' => $event,
+            'participants' => $participants,
+            'totalRegistered' => $totalRegistered,
+            'totalAttended' => $totalAttended,
+        ]);
     }
 }

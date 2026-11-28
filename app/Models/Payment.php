@@ -12,6 +12,7 @@ class Payment extends Model
     protected $fillable = [
         'registration_code',
         'receipt_number',
+        'ticket_code',
         'event_id',
         'member_id',
         'name',
@@ -69,6 +70,32 @@ class Payment extends Model
         } while (self::where('receipt_number', $receiptNum)->exists());
 
         return $receiptNum;
+    }
+
+    /**
+     * Generate nomor tiket unik peserta (Requirement 7)
+     * Format: TKT-XXXXXXXX
+     */
+    public static function generateTicketCode(): string
+    {
+        do {
+            $ticketCode = 'TKT-' . strtoupper(\Illuminate\Support\Str::random(8));
+        } while (self::where('ticket_code', $ticketCode)->exists());
+
+        return $ticketCode;
+    }
+
+    /**
+     * Apakah peserta berstatus terdaftar / lunas.
+     */
+    public function isRegistered(): bool
+    {
+        return in_array($this->status, [self::STATUS_VALID, self::STATUS_REGISTERED]);
+    }
+
+    public function attendance()
+    {
+        return $this->hasOne(Attendance::class);
     }
 
     public function verifier()

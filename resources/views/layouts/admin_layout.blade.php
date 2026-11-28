@@ -178,27 +178,34 @@
                             </a>
                         </li>
 
-                        {{-- <li class="nav-item">
-                            <a class="nav-link" href="">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('attendances.index') }}">
                                 <span
-                                    class="nav-link-icon d-md-none d-lg-inline-block"><!-- Download SVG icon from http://tabler-icons.io/i/mail-opened -->
+                                    class="nav-link-icon d-md-none d-lg-inline-block">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
                                         viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                                         stroke-linecap="round" stroke-linejoin="round"
-                                        class="icon icon-tabler icons-tabler-outline icon-tabler-fingerprint">
+                                        class="icon icon-tabler icons-tabler-outline icon-tabler-qrcode">
                                         <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                                        <path d="M18.9 7a8 8 0 0 1 1.1 5v1a6 6 0 0 0 .8 3" />
-                                        <path d="M8 11a4 4 0 0 1 8 0v1a10 10 0 0 0 2 6" />
-                                        <path d="M12 11v2a14 14 0 0 0 2.5 8" />
-                                        <path d="M8 15a18 18 0 0 0 1.8 6" />
-                                        <path d="M4.9 19a22 22 0 0 1 -.9 -7v-1a8 8 0 0 1 12 -6.95" />
+                                        <path d="M4 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" />
+                                        <path d="M7 17l0 .01" />
+                                        <path d="M14 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" />
+                                        <path d="M7 7l0 .01" />
+                                        <path d="M4 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" />
+                                        <path d="M17 7l0 .01" />
+                                        <path d="M14 14l3 0" />
+                                        <path d="M20 14l0 .01" />
+                                        <path d="M14 14l0 3" />
+                                        <path d="M14 20l3 0" />
+                                        <path d="M17 17l3 0" />
+                                        <path d="M20 17l0 3" />
                                     </svg>
                                 </span>
                                 <span class="nav-link-title">
-                                    Absensi (Attendance)
+                                    Absensi & Scan QR
                                 </span>
                             </a>
-                        </li> --}}
+                        </li>
 
                         <li class="nav-item">
                             <a class="nav-link" href="{{ route('payments.index') }}">
