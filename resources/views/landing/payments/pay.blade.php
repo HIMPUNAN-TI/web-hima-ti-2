@@ -331,11 +331,16 @@
                                     </div>
                                     <h4 class="font-bold text-gray-900 text-lg">Pembayaran Telah Lunas</h4>
                                     <p class="text-gray-600 text-sm mt-1 mb-4">
-                                        Anda telah resmi terdaftar pada kegiatan ini.
+                                        Anda telah resmi terdaftar pada kegiatan ini. Kuitansi resmi telah diterbitkan.
                                     </p>
-                                    <a href="{{ route('landing.profile.my-events') }}" class="btn btn-primary btn-sm gap-2">
-                                        <i class="fa-solid fa-arrow-left"></i> Kembali ke Event Saya
-                                    </a>
+                                    <div class="flex flex-col sm:flex-row gap-2 justify-center">
+                                        <a href="{{ route('landing.payments.receipt', $payment->registration_code) }}" class="btn btn-success btn-sm text-white gap-2">
+                                            <i class="fa-solid fa-file-pdf"></i> Unduh Kuitansi (PDF)
+                                        </a>
+                                        <a href="{{ route('landing.profile.my-events') }}" class="btn btn-outline btn-primary btn-sm gap-2">
+                                            <i class="fa-solid fa-arrow-left"></i> Event Saya
+                                        </a>
+                                    </div>
                                 </div>
                             @elseif ($payment->isPaymentExpired())
                                 <div class="text-center py-6 text-gray-500">

@@ -229,6 +229,14 @@
                                                     <i class="fa-solid fa-check-double mr-2"></i>
                                                     Terdaftar
                                                 </span>
+
+                                                @if ($registration->event && !$registration->event->isFree())
+                                                    <a href="{{ route('landing.payments.receipt', $registration->registration_code) }}"
+                                                        class="btn btn-success btn-sm text-white">
+                                                        <i class="fa-solid fa-file-pdf mr-2"></i>
+                                                        Unduh Kuitansi
+                                                    </a>
+                                                @endif
                                             @endif
                                         </div>
                                     </div>

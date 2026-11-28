@@ -11,6 +11,7 @@ class Payment extends Model
 
     protected $fillable = [
         'registration_code',
+        'receipt_number',
         'event_id',
         'member_id',
         'name',
@@ -19,6 +20,8 @@ class Payment extends Model
         'telephone_number',
         'institution',
         'status',
+        'verified_at',
+        'verified_by',
         'decline_reason',
         'proof_of_payment',
         'payment_due_at',
@@ -27,6 +30,7 @@ class Payment extends Model
     protected function casts(): array
     {
         return [
+            'verified_at' => 'datetime',
             'payment_due_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
@@ -51,6 +55,25 @@ class Payment extends Model
         } while (self::where('registration_code', $code)->exists());
 
         return $code;
+    }
+
+    /**
+     * Generate nomor kuitansi resmi (Requirement 6)
+     * Format: KWT-YYYYMMDD-XXXX
+     */
+    public static function generateReceiptNumber(): string
+    {
+        $datePrefix = date('Ymd');
+        do {
+            $receiptNum = 'KWT-' . $datePrefix . '-' . strtoupper(\Illuminate\Support\Str::random(4));
+        } while (self::where('receipt_number', $receiptNum)->exists());
+
+        return $receiptNum;
+    }
+
+    public function verifier()
+    {
+        return $this->belongsTo(User::class, 'verified_by');
     }
 
     public static function getDeclineReasons()

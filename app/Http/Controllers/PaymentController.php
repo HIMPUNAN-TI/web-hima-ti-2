@@ -4,9 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\Payment;
 use App\Models\Event;
+use App\Mail\PaymentApprovedMail;
+use App\Mail\PaymentRejectedMail;
+use App\Services\ReceiptService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Auth;
 
 class PaymentController extends Controller
 {
@@ -58,15 +64,27 @@ class PaymentController extends Controller
         try {
             DB::beginTransaction();
 
+            $previousStatus = $payment->status;
             $payment->status = $validated['status'];
-            if ($validated['status'] === Payment::STATUS_REJECTED) {
+
+            if ($validated['status'] === Payment::STATUS_VALID) {
+                // Requirement 5 & 6: Pembayaran disetujui -> status valid, terdaftar, generate kuitansi & tanggal verifikasi
+                if (empty($payment->receipt_number)) {
+                    $payment->receipt_number = Payment::generateReceiptNumber();
+                }
+                $payment->verified_at = now();
+                $payment->verified_by = Auth::id();
+                $payment->decline_reason = null;
+            } elseif ($validated['status'] === Payment::STATUS_REJECTED) {
+                // Requirement 5: Pembayaran ditolak -> simpan alasan penolakan
                 $payment->decline_reason = $validated['decline_reason'] === 'Lainnya'
                     ? $validated['custom_reason']
                     : $validated['decline_reason'];
             } else {
                 $payment->decline_reason = null;
             }
-            // Handle proof of payment upload
+
+            // Handle proof of payment upload (opsional jika admin mengganti berkas)
             if ($request->hasFile('proof_of_payment')) {
                 $destinationPath = public_path('image/proof_of_payments');
                 if (!File::exists($destinationPath)) {
@@ -88,14 +106,33 @@ class PaymentController extends Controller
             }
 
             $payment->save();
-
             DB::commit();
-            return redirect()->route('payments.index', $payment)
-                ->with('success', 'Status pembayaran berhasil diperbarui.');
+
+            // Requirement 6: Kirim Konfirmasi & Kuitansi PDF melalui SMTP Mailer
+            // "Kegagalan pengiriman email tidak membatalkan pembayaran yang sudah disetujui"
+            if ($validated['status'] === Payment::STATUS_VALID && $previousStatus !== Payment::STATUS_VALID) {
+                try {
+                    $pdfContent = ReceiptService::generatePdf($payment);
+                    Mail::to($payment->email)->send(new PaymentApprovedMail($payment, $pdfContent));
+                    Log::info("Email konfirmasi & kuitansi terkirim ke: {$payment->email}");
+                } catch (\Throwable $e) {
+                    Log::warning("Gagal mengirim email konfirmasi kuitansi ke {$payment->email}: " . $e->getMessage());
+                }
+            } elseif ($validated['status'] === Payment::STATUS_REJECTED && $previousStatus !== Payment::STATUS_REJECTED) {
+                try {
+                    Mail::to($payment->email)->send(new PaymentRejectedMail($payment));
+                    Log::info("Email penolakan pembayaran terkirim ke: {$payment->email}");
+                } catch (\Throwable $e) {
+                    Log::warning("Gagal mengirim email penolakan ke {$payment->email}: " . $e->getMessage());
+                }
+            }
+
+            return redirect()->route('payments.index')
+                ->with('success', 'Status pembayaran berhasil diperbarui' . ($validated['status'] === Payment::STATUS_VALID ? ' dan kuitansi resmi telah diterbitkan.' : '.'));
         } catch (\Exception $e) {
             DB::rollBack();
             return redirect()->back()
-                ->with('error', 'Terjadi kesalahan saat memperbarui status pembayaran.')
+                ->with('error', 'Terjadi kesalahan saat memperbarui status pembayaran: ' . $e->getMessage())
                 ->withInput();
         }
     }
@@ -122,5 +159,24 @@ class PaymentController extends Controller
             return redirect()->back()
                 ->with('error', 'Terjadi kesalahan saat menghapus pembayaran.');
         }
+    }
+
+    /**
+     * Unduh kuitansi resmi PDF oleh Admin (Requirement 6).
+     */
+    public function downloadReceipt(Payment $payment)
+    {
+        if ($payment->status !== Payment::STATUS_VALID) {
+            return redirect()->back()->with('error', 'Kuitansi hanya dapat diunduh untuk pembayaran yang telah berstatus Valid / Lunas.');
+        }
+
+        if (empty($payment->receipt_number)) {
+            $payment->update([
+                'receipt_number' => Payment::generateReceiptNumber(),
+                'verified_at' => $payment->verified_at ?? now(),
+            ]);
+        }
+
+        return ReceiptService::downloadPdf($payment);
     }
 }

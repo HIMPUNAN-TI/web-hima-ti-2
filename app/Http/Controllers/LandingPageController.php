@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Payment;
 use App\Models\BankAccount;
 use App\Services\CloudflareR2Service;
+use App\Services\ReceiptService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -381,5 +382,35 @@ class LandingPageController extends Controller
         }
 
         return $result;
+    }
+
+    /**
+     * Unduh kuitansi resmi PDF oleh Peserta (Requirement 6).
+     */
+    public function downloadReceipt($code)
+    {
+        $payment = Payment::with('event')->where('registration_code', $code)->firstOrFail();
+
+        $user = Auth::user();
+        if (!$user) {
+            return redirect()->route('login');
+        }
+
+        if ($user->role !== 'admin' && $payment->member_id !== $user->member?->id) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengunduh kuitansi ini.');
+        }
+
+        if (!in_array($payment->status, [Payment::STATUS_VALID, Payment::STATUS_REGISTERED])) {
+            return redirect()->back()->with('error', 'Kuitansi hanya tersedia untuk pembayaran yang telah berstatus Valid / Lunas.');
+        }
+
+        if (empty($payment->receipt_number)) {
+            $payment->update([
+                'receipt_number' => Payment::generateReceiptNumber(),
+                'verified_at' => $payment->verified_at ?? now(),
+            ]);
+        }
+
+        return ReceiptService::downloadPdf($payment);
     }
 }

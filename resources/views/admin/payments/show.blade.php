@@ -13,7 +13,18 @@
                         Detail Pembayaran
                     </h2>
                 </div>
-                <div class="col-auto ms-auto">
+                <div class="col-auto ms-auto d-flex gap-2">
+                    @if ($payment->status === 'valid')
+                        <a href="{{ route('payments.receipt', $payment->id) }}" target="_blank" class="btn btn-outline-success">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                                <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                                <path d="M14 3v4a1 1 0 0 0 1 1h4" />
+                                <path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" />
+                                <path d="M9 15h6" />
+                            </svg>
+                            Cetak Kuitansi (PDF)
+                        </a>
+                    @endif
                     <a href="{{ route('payments.index') }}" class="btn btn-secondary">
                         Kembali
                     </a>
@@ -31,16 +42,21 @@
                             <div class="row">
                                 <div class="col-md-6">
                                     <h3>Informasi Member</h3>
-                                    <p><strong>Nama:</strong> {{ $payment->name }}</p>
-                                    <p><strong>NIM:</strong> {{ $payment->nim }}</p>
-                                    <p><strong>Email:</strong> {{ $payment->email }}</p>
-                                    <p><strong>Nomor Telepon:</strong> {{ $payment->telephone_number }}</p>
+                                    <p class="mb-1"><strong>Nama:</strong> {{ $payment->name }}</p>
+                                    <p class="mb-1"><strong>NIM:</strong> {{ $payment->nim ?? '-' }}</p>
+                                    <p class="mb-1"><strong>Email:</strong> {{ $payment->email }}</p>
+                                    <p class="mb-1"><strong>Institusi:</strong> {{ $payment->institution ?? '-' }}</p>
+                                    <p class="mb-1"><strong>Nomor Telepon:</strong> {{ $payment->telephone_number }}</p>
                                 </div>
                                 <div class="col-md-6">
-                                    <h3>Informasi Event</h3>
-                                    <p><strong>Nama Event:</strong> {{ $payment->event->name }}</p>
-                                    <p><strong>Lokasi:</strong> {{ $payment->event->location }}</p>
-                                    <p><strong>Tanggal:</strong> {{ $payment->event->date }}</p>
+                                    <h3>Informasi Pendaftaran & Event</h3>
+                                    <p class="mb-1"><strong>No. Registrasi:</strong> <span class="badge bg-blue-lt font-monospace fs-4">{{ $payment->registration_code }}</span></p>
+                                    @if ($payment->receipt_number)
+                                        <p class="mb-1"><strong>No. Kuitansi:</strong> <span class="badge bg-green-lt font-monospace fs-4">{{ $payment->receipt_number }}</span></p>
+                                    @endif
+                                    <p class="mb-1"><strong>Nama Event:</strong> {{ $payment->event->name }}</p>
+                                    <p class="mb-1"><strong>Biaya Event:</strong> Rp {{ number_format($payment->event->price ?? 0, 0, ',', '.') }}</p>
+                                    <p class="mb-1"><strong>Lokasi & Tanggal:</strong> {{ $payment->event->location }} ({{ $payment->event->date }})</p>
                                 </div>
                             </div>
 

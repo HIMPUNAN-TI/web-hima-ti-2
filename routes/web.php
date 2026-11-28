@@ -103,6 +103,7 @@ Route::middleware('auth')->group(function () {
         // Pembayaran Kegiatan (Requirement 4)
         Route::get('/payments/{code}', [LandingPageController::class, 'paymentPage'])->name('landing.payments.pay');
         Route::post('/payments/{code}/upload', [LandingPageController::class, 'submitPaymentProof'])->name('landing.payments.submit');
+        Route::get('/payments/{code}/receipt', [LandingPageController::class, 'downloadReceipt'])->name('landing.payments.receipt');
     });
 
     // Akses Bukti Pembayaran Privat dengan Otorisasi (Requirement 4 & 10)
@@ -115,6 +116,7 @@ Route::middleware('auth')->group(function () {
         Route::resource('users', UsersController::class);
         Route::resource('members', MembersController::class);
         Route::resource('events', EventController::class);
+        Route::get('/payments/{payment}/receipt', [PaymentController::class, 'downloadReceipt'])->name('payments.receipt');
         Route::resource('payments', PaymentController::class)->only(['index', 'show', 'update', 'destroy']);
         Route::resource('bank-accounts', BankAccountController::class);
         Route::patch('bank-accounts/{bank_account}/toggle', [BankAccountController::class, 'toggleActive'])->name('bank-accounts.toggle');

@@ -208,12 +208,14 @@ class PaymentAndVerificationTest extends TestCase
     }
 
     /**
-     * Test verifikasi pembayaran oleh admin (Requirement 5):
-     * Admin menyetujui -> status "valid"
-     * Admin menolak -> status "ditolak" dengan alasan
+     * Test verifikasi pembayaran oleh admin (Requirement 5 & 6):
+     * Admin menyetujui -> status "valid", nomor kuitansi otomatis dibuat, dan email konfirmasi dikirim.
+     * Admin menolak -> status "ditolak" dengan alasan, dan email penolakan dikirim.
      */
-    public function test_admin_can_verify_or_reject_payment(): void
+    public function test_admin_can_verify_or_reject_payment_and_send_notifications(): void
     {
+        \Illuminate\Support\Facades\Mail::fake();
+
         $payment = Payment::create([
             'registration_code' => Payment::generateRegistrationCode($this->event->id),
             'event_id' => $this->event->id,
@@ -235,6 +237,14 @@ class PaymentAndVerificationTest extends TestCase
 
         $payment->refresh();
         $this->assertEquals(Payment::STATUS_VALID, $payment->status);
+        $this->assertNotNull($payment->receipt_number);
+        $this->assertStringStartsWith('KWT-', $payment->receipt_number);
+        $this->assertNotNull($payment->verified_at);
+
+        // Pastikan email konfirmasi kuitansi terkirim
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\PaymentApprovedMail::class, function ($mail) use ($payment) {
+            return $mail->payment->id === $payment->id && !empty($mail->attachments());
+        });
 
         // 2. Admin menolak pembayaran dengan alasan
         $rejectResponse = $this->actingAs($this->admin)
@@ -246,6 +256,66 @@ class PaymentAndVerificationTest extends TestCase
         $payment->refresh();
         $this->assertEquals(Payment::STATUS_REJECTED, $payment->status);
         $this->assertEquals('Dana yang diterima kurang atau tidak sesuai', $payment->decline_reason);
+
+        // Pastikan email penolakan terkirim
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\PaymentRejectedMail::class, function ($mail) use ($payment) {
+            return $mail->payment->id === $payment->id;
+        });
+    }
+
+    /**
+     * Test peserta dan admin dapat mengunduh kuitansi resmi PDF (Requirement 6)
+     */
+    public function test_member_and_admin_can_download_receipt_pdf(): void
+    {
+        $payment = Payment::create([
+            'registration_code' => Payment::generateRegistrationCode($this->event->id),
+            'receipt_number' => 'KWT-20261128-TEST',
+            'event_id' => $this->event->id,
+            'member_id' => $this->member->id,
+            'name' => 'Peserta Uji',
+            'email' => 'peserta@gmail.com',
+            'institution' => 'Universitas Udayana',
+            'telephone_number' => '081234567890',
+            'status' => Payment::STATUS_VALID,
+            'proof_of_payment' => 'dummy_proof.jpg',
+            'verified_at' => now(),
+        ]);
+
+        // 1. Peserta mengunduh kuitansinya sendiri
+        $memberDownload = $this->actingAs($this->memberUser)
+            ->get(route('landing.payments.receipt', $payment->registration_code));
+
+        $memberDownload->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', $memberDownload->headers->get('content-type'));
+
+        // 2. Admin mengunduh kuitansi peserta
+        $adminDownload = $this->actingAs($this->admin)
+            ->get(route('payments.receipt', $payment->id));
+
+        $adminDownload->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', $adminDownload->headers->get('content-type'));
+
+        // 3. User lain tidak berhak mengunduh kuitansi milik peserta lain (Requirement 9)
+        $otherUser = User::create([
+            'name' => 'Orang Lain',
+            'email' => 'other@gmail.com',
+            'password' => bcrypt('password'),
+            'role' => 'member',
+            'email_verified_at' => now(),
+        ]);
+        Member::create([
+            'user_id' => $otherUser->id,
+            'name' => 'Orang Lain',
+            'email' => 'other@gmail.com',
+            'telephone_number' => '0899999999',
+            'institution' => 'Unud',
+        ]);
+
+        $unauthorizedDownload = $this->actingAs($otherUser)
+            ->get(route('landing.payments.receipt', $payment->registration_code));
+
+        $unauthorizedDownload->assertStatus(403);
     }
 
     /**
