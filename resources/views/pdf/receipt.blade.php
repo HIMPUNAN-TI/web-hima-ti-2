@@ -233,8 +233,8 @@
             </td>
             <td class="org-title" style="width: 70%;">
                 <h2>HIMPUNAN MAHASISWA PROGRAM STUDI TEKNOLOGI INFORMASI</h2>
-                <h3>FAKULTAS TEKNIK — UNIVERSITAS UDAYANA</h3>
-                <p>Kampus Bukit Jimbaran, Badung - Bali | Email: himaprodi_ti@unud.ac.id | Website: belajarugehti2026.my.id</p>
+                <h3>INSTITUT TEKNOLOGI DAN BISNIS (ITB) STIKOM BALI</h3>
+                <p>Jl. Raya Puputan No. 86, Renon, Denpasar - Bali | Email: himati@stikom-bali.ac.id | Website: belajarugehti2026.my.id</p>
             </td>
             <td style="width: 15%; text-align: right;">
                 <!-- Logo Space / Decorative -->
@@ -348,7 +348,7 @@
             </td>
             <td class="signature-box" style="width: 45%;">
                 <div style="font-size: 11px; color: #475569;">
-                    Jimbaran, {{ $payment->verified_at ? $payment->verified_at->translatedFormat('d F Y') : now()->translatedFormat('d F Y') }}
+                    Denpasar, {{ $payment->verified_at ? $payment->verified_at->translatedFormat('d F Y') : now()->translatedFormat('d F Y') }}
                 </div>
                 <div style="font-size: 11px; font-weight: 700; color: #0f172a; margin-top: 2px;">
                     Bendahara / Panitia Pelaksana
@@ -358,7 +358,7 @@
                     {{ $payment->verifier->name ?? 'Panitia HIMAPRODI TI' }}
                 </div>
                 <div class="signature-sub">
-                    HIMAPRODI TI FT UNUD
+                    HIMAPRODI TI ITB STIKOM BALI
                 </div>
             </td>
         </tr>

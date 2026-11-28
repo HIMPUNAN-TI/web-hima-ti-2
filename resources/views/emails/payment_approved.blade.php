@@ -149,7 +149,7 @@
 
         <div class="footer">
             &copy; {{ date('Y') }} Himpunan Mahasiswa Program Studi Teknologi Informasi<br>
-            Fakultas Teknik &bull; Universitas Udayana
+            ITB STIKOM Bali &bull; Renon, Denpasar
         </div>
     </div>
 </body>

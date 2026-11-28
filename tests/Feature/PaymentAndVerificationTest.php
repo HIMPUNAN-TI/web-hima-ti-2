@@ -55,7 +55,7 @@ class PaymentAndVerificationTest extends TestCase
                 'email' => 'peserta@gmail.com',
                 'nim' => '2208561001',
                 'telephone_number' => '081234567890',
-                'institution' => 'Universitas Udayana',
+                'institution' => 'ITB STIKOM Bali',
             ]
         );
 
@@ -95,7 +95,7 @@ class PaymentAndVerificationTest extends TestCase
                 'member_id' => $this->member->id,
                 'name' => 'Peserta Uji',
                 'email' => 'peserta@gmail.com',
-                'institution' => 'Universitas Udayana',
+                'institution' => 'ITB STIKOM Bali',
                 'nim' => '2208561001',
                 'phone' => '081234567890',
             ]);
@@ -123,7 +123,7 @@ class PaymentAndVerificationTest extends TestCase
             'member_id' => $this->member->id,
             'name' => 'Peserta Uji',
             'email' => 'peserta@gmail.com',
-            'institution' => 'Universitas Udayana',
+            'institution' => 'ITB STIKOM Bali',
             'telephone_number' => '081234567890',
             'status' => Payment::STATUS_UNPAID,
             'payment_due_at' => now()->addDay(),
@@ -153,7 +153,7 @@ class PaymentAndVerificationTest extends TestCase
             'member_id' => $this->member->id,
             'name' => 'Peserta Uji',
             'email' => 'peserta@gmail.com',
-            'institution' => 'Universitas Udayana',
+            'institution' => 'ITB STIKOM Bali',
             'telephone_number' => '081234567890',
             'status' => Payment::STATUS_UNPAID,
             'payment_due_at' => now()->addDay(),
@@ -222,7 +222,7 @@ class PaymentAndVerificationTest extends TestCase
             'member_id' => $this->member->id,
             'name' => 'Peserta Uji',
             'email' => 'peserta@gmail.com',
-            'institution' => 'Universitas Udayana',
+            'institution' => 'ITB STIKOM Bali',
             'telephone_number' => '081234567890',
             'status' => Payment::STATUS_PENDING,
             'proof_of_payment' => 'dummy_proof.jpg',
@@ -275,7 +275,7 @@ class PaymentAndVerificationTest extends TestCase
             'member_id' => $this->member->id,
             'name' => 'Peserta Uji',
             'email' => 'peserta@gmail.com',
-            'institution' => 'Universitas Udayana',
+            'institution' => 'ITB STIKOM Bali',
             'telephone_number' => '081234567890',
             'status' => Payment::STATUS_VALID,
             'proof_of_payment' => 'dummy_proof.jpg',
@@ -309,7 +309,7 @@ class PaymentAndVerificationTest extends TestCase
             'name' => 'Orang Lain',
             'email' => 'other@gmail.com',
             'telephone_number' => '0899999999',
-            'institution' => 'Unud',
+            'institution' => 'ITB STIKOM Bali',
         ]);
 
         $unauthorizedDownload = $this->actingAs($otherUser)
@@ -329,7 +329,7 @@ class PaymentAndVerificationTest extends TestCase
             'member_id' => $this->member->id,
             'name' => 'Peserta Uji',
             'email' => 'peserta@gmail.com',
-            'institution' => 'Universitas Udayana',
+            'institution' => 'ITB STIKOM Bali',
             'telephone_number' => '081234567890',
             'status' => Payment::STATUS_REJECTED,
             'decline_reason' => 'Foto bukti buram',
