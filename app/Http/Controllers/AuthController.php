@@ -292,6 +292,10 @@ class AuthController extends Controller
 
         Auth::login($user, true);
 
+        if ($user->isStaff()) {
+            return redirect()->intended('/admin/dashboard')->with('success', 'Berhasil masuk dengan ' . ucfirst($provider) . '!');
+        }
+
         return redirect()->intended('/')->with('success', 'Berhasil masuk dengan ' . ucfirst($provider) . '!');
     }
 

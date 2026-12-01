@@ -164,10 +164,14 @@ class AccessControlTest extends TestCase
     }
 
     /**
-     * Panitia ditolak mengakses menu khusus Admin (Users, Events, Bank Accounts).
+     * Panitia tetap bisa mengakses halaman profil & event pribadinya tanpa terkena 403,
+     * namun tetap ditolak mengakses menu khusus Admin.
      */
     public function test_panitia_cannot_access_admin_only_routes(): void
     {
+        $this->actingAs($this->panitia)->get(route('landing.profile.edit'))->assertStatus(200);
+        $this->actingAs($this->panitia)->get(route('landing.profile.my-events'))->assertStatus(200);
+
         $this->actingAs($this->panitia)->get(route('users.index'))->assertStatus(403);
         $this->actingAs($this->panitia)->get(route('events.index'))->assertStatus(403);
         $this->actingAs($this->panitia)->get(route('bank-accounts.index'))->assertStatus(403);

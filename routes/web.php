@@ -90,8 +90,8 @@ Route::middleware('auth')->group(function () {
         return back()->with('success', 'Tautan verifikasi baru telah dikirim ke email Anda!');
     })->middleware(['throttle:6,1'])->name('verification.send');
 
-    // Member Routes (Wajib Verified & Role Member)
-    Route::middleware(['role:member', 'verified'])->group(function () {
+    // Member & Personal User Routes (Wajib Verified: Member, Panitia, maupun Admin bisa akses profil & pendaftaran pribadinya)
+    Route::middleware(['role:member,panitia,admin', 'verified'])->group(function () {
         // Kelengkapan Data Profil Peserta (Requirement 2)
         Route::get('/profile', [ProfileController::class, 'edit'])->name('landing.profile.edit');
         Route::put('/profile', [ProfileController::class, 'update'])->name('landing.profile.update');
