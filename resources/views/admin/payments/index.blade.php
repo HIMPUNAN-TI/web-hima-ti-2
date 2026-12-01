@@ -7,12 +7,11 @@
 @section('content')
     <div class="container-xl">
         <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <h3 class="card-title">Daftar Pembayaran</h3>
-                <div class="d-flex gap-2">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <h3 class="card-title">Daftar Peserta &amp; Pembayaran</h3>
+                <div class="d-flex flex-wrap align-items-center gap-2">
                     <div>
-                        <label for="filterEvent" class="form-label mb-0 me-2">Event</label>
-                        <select id="filterEvent" class="form-select form-select-sm d-inline-block" style="min-width: 220px;">
+                        <select id="filterEvent" class="form-select form-select-sm d-inline-block" style="min-width: 200px;">
                             <option value="">Semua Event</option>
                             @foreach ($events as $event)
                                 <option value="{{ $event->name }}">{{ $event->name }}</option>
@@ -20,14 +19,21 @@
                         </select>
                     </div>
                     <div>
-                        <label for="filterStatus" class="form-label mb-0 me-2">Status</label>
                         <select id="filterStatus" class="form-select form-select-sm d-inline-block"
-                            style="min-width: 180px;">
+                            style="min-width: 170px;">
                             <option value="">Semua Status</option>
                             @foreach ($statuses as $status)
                                 <option value="{{ $status }}">{{ ucfirst($status) }}</option>
                             @endforeach
                         </select>
+                    </div>
+                    <div class="btn-group">
+                        <a href="#" id="exportCsvBtn" class="btn btn-outline-success btn-sm">
+                            Ekspor CSV
+                        </a>
+                        <a href="#" id="exportExcelBtn" class="btn btn-success btn-sm">
+                            Ekspor Excel (.xls)
+                        </a>
                     </div>
                 </div>
             </div>
@@ -46,12 +52,22 @@
                         <tbody class="table-tbody">
                             @forelse ($payments as $payment)
                                 <tr>
-                                    <td>{{ $payment->name }}</td>
-                                    <td>{{ $payment->event->name }}</td>
+                                    <td>
+                                        <div class="fw-bold">{{ $payment->name }}</div>
+                                        @if ($payment->registration_code)
+                                            <span class="badge bg-blue-lt font-monospace">{{ $payment->registration_code }}</span>
+                                        @endif
+                                    </td>
+                                    <td>{{ $payment->event->name ?? '-' }}</td>
                                     <td>
                                         @switch($payment->status)
+                                            @case('menunggu pembayaran')
+                                                <span class="badge text-white bg-orange">Menunggu Pembayaran</span>
+                                            @break
+
+                                            @case('menunggu verifikasi')
                                             @case('pending')
-                                                <span class="badge text-white bg-warning">Pending</span>
+                                                <span class="badge text-white bg-warning">Menunggu Verifikasi</span>
                                             @break
 
                                             @case('proses cek')
@@ -62,12 +78,20 @@
                                                 <span class="badge text-white bg-success">Valid</span>
                                             @break
 
+                                            @case('terdaftar')
+                                                <span class="badge text-white bg-success">Terdaftar</span>
+                                            @break
+
                                             @case('ditolak')
                                                 <span class="badge text-white bg-danger">Ditolak</span>
                                             @break
 
+                                            @case('kedaluwarsa')
+                                                <span class="badge text-white bg-secondary">Kedaluwarsa</span>
+                                            @break
+
                                             @default
-                                                <span class="badge text-white bg-secondary">{{ $payment->status }}</span>
+                                                <span class="badge text-white bg-secondary">{{ ucfirst($payment->status) }}</span>
                                         @endswitch
                                     </td>
                                     <td>{{ $payment->decline_reason ?? '-' }}</td>
@@ -169,7 +193,18 @@
                         } else {
                             table.column(2).search('').draw();
                         }
+                        updateExportLinks();
                     });
+
+                    function updateExportLinks() {
+                        const eventVal = encodeURIComponent($('#filterEvent').val() || '');
+                        const statusVal = encodeURIComponent($('#filterStatus').val() || '');
+                        const baseUrl = "{{ route('payments.export') }}";
+                        $('#exportCsvBtn').attr('href', `${baseUrl}?format=csv&event=${eventVal}&status=${statusVal}`);
+                        $('#exportExcelBtn').attr('href', `${baseUrl}?format=excel&event=${eventVal}&status=${statusVal}`);
+                    }
+                    $('#filterEvent').on('change', updateExportLinks);
+                    updateExportLinks();
                     $(document).on('click', '.delete-payment', function() {
                         const paymentId = $(this).data('payment-id');
                         const memberName = $(this).data('member-name');

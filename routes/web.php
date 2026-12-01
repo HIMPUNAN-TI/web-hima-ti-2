@@ -118,15 +118,17 @@ Route::middleware('auth')->group(function () {
         Route::resource('users', UsersController::class);
         Route::resource('members', MembersController::class);
         Route::resource('events', EventController::class);
+        Route::get('/payments/export', [PaymentController::class, 'export'])->name('payments.export');
         Route::get('/payments/{payment}/receipt', [PaymentController::class, 'downloadReceipt'])->name('payments.receipt');
         Route::resource('payments', PaymentController::class)->only(['index', 'show', 'update', 'destroy']);
         Route::resource('bank-accounts', BankAccountController::class);
         Route::patch('bank-accounts/{bank_account}/toggle', [BankAccountController::class, 'toggleActive'])->name('bank-accounts.toggle');
 
-        // Absensi & Pemindai QR Code (Requirement 7)
+        // Absensi & Pemindai QR Code (Requirement 7 & 8)
         Route::get('attendances', [AttendanceController::class, 'index'])->name('attendances.index');
         Route::get('attendances/{event}/scan', [AttendanceController::class, 'scan'])->name('attendances.scan');
         Route::post('attendances/{event}/check-in', [AttendanceController::class, 'checkIn'])->name('attendances.check-in');
         Route::get('attendances/{event}/list', [AttendanceController::class, 'list'])->name('attendances.list');
+        Route::get('attendances/{event}/export', [AttendanceController::class, 'export'])->name('attendances.export');
     });
 });

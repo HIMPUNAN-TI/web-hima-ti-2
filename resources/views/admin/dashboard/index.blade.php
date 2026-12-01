@@ -10,7 +10,7 @@
             <div class="col-12">
                 <div class="row row-cards">
                     <!-- Card Total Members -->
-                    <div class="col-sm-6 col-lg-4">
+                    <div class="col-sm-6 col-lg-3">
                         <div class="card card-sm">
                             <div class="card-body">
                                 <div class="row align-items-center">
@@ -29,10 +29,10 @@
                                     </div>
                                     <div class="col">
                                         <div class="font-weight-medium">
-                                            {{ $totalMembers }} Members
+                                            {{ $totalMembers }} Anggota
                                         </div>
                                         <div class="text-secondary">
-                                            Total registered members
+                                            Total pengguna terdaftar
                                         </div>
                                     </div>
                                 </div>
@@ -41,7 +41,7 @@
                     </div>
 
                     <!-- Card Total Events -->
-                    <div class="col-sm-6 col-lg-4">
+                    <div class="col-sm-6 col-lg-3">
                         <div class="card card-sm">
                             <div class="card-body">
                                 <div class="row align-items-center">
@@ -61,10 +61,10 @@
                                     </div>
                                     <div class="col">
                                         <div class="font-weight-medium">
-                                            {{ $totalEvents }} Events
+                                            {{ $totalEvents }} Kegiatan
                                         </div>
                                         <div class="text-secondary">
-                                            Total events created
+                                            {{ $registeredCount }} peserta terkonfirmasi
                                         </div>
                                     </div>
                                 </div>
@@ -73,7 +73,7 @@
                     </div>
 
                     <!-- Card Total Payments -->
-                    <div class="col-sm-6 col-lg-4">
+                    <div class="col-sm-6 col-lg-3">
                         <div class="card card-sm">
                             <div class="card-body">
                                 <div class="row align-items-center">
@@ -91,10 +91,38 @@
                                     </div>
                                     <div class="col">
                                         <div class="font-weight-medium">
-                                            {{ $totalPayments }} Payments
+                                            Rp {{ number_format($totalRevenue ?? 0, 0, ',', '.') }}
                                         </div>
                                         <div class="text-secondary">
-                                            {{ $pendingPayments }} pending payments
+                                            {{ $pendingPayments }} menunggu verifikasi
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card Total Attendances -->
+                    <div class="col-sm-6 col-lg-3">
+                        <div class="card card-sm">
+                            <div class="card-body">
+                                <div class="row align-items-center">
+                                    <div class="col-auto">
+                                        <span class="bg-azure text-white avatar">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24"
+                                                height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
+                                                fill="none" stroke-linecap="round" stroke-linejoin="round">
+                                                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+                                                <path d="M5 12l5 5l10 -10" />
+                                            </svg>
+                                        </span>
+                                    </div>
+                                    <div class="col">
+                                        <div class="font-weight-medium">
+                                            {{ $totalAttendances }} Kehadiran
+                                        </div>
+                                        <div class="text-secondary">
+                                            Total check-in QR tercatat
                                         </div>
                                     </div>
                                 </div>

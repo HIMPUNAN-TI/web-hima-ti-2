@@ -23,16 +23,53 @@
     <section class="bg-gray-50 px-8 md:px-16 lg:px-32 py-16 lg:py-24">
         <div class="max-w-7xl mx-auto">
             <!-- Header Section -->
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
                 <div>
-                    <h2 class="text-3xl font-bold text-gray-900">Riwayat Pendaftaran</h2>
-                    <p class="text-gray-600 mt-2">Total {{ $registrations->count() }} pendaftaran event</p>
+                    <h2 class="text-3xl font-bold text-gray-900">Dashboard &amp; Riwayat Kegiatan</h2>
+                    <p class="text-gray-600 mt-1">Pantau status pendaftaran, pembayaran, kuitansi, dan e-tiket Anda</p>
                 </div>
                 <a href="{{ route('landing.events.index') }}" class="btn btn-primary">
                     <i class="fa-solid fa-plus mr-2"></i>
                     Daftar Event Baru
                 </a>
             </div>
+
+            <!-- Summary Stats -->
+            @if ($registrations->count() > 0)
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-blue-50 text-primary flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-calendar-check"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs text-gray-500 uppercase font-semibold">Total Kegiatan</div>
+                            <div class="text-2xl font-bold text-gray-900">{{ $registrations->count() }}</div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-ticket"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs text-gray-500 uppercase font-semibold">Terdaftar / Lunas</div>
+                            <div class="text-2xl font-bold text-emerald-600">
+                                {{ $registrations->whereIn('status', ['valid', 'terdaftar'])->count() }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-clock"></i>
+                        </div>
+                        <div>
+                            <div class="text-xs text-gray-500 uppercase font-semibold">Menunggu / Proses</div>
+                            <div class="text-2xl font-bold text-amber-600">
+                                {{ $registrations->whereIn('status', ['menunggu pembayaran', 'menunggu verifikasi', 'pending', 'proses cek'])->count() }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            @endif
 
             <!-- Events List -->
             @if ($registrations->count() > 0)

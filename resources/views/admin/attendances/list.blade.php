@@ -17,7 +17,15 @@
                         Belum Hadir: <strong class="text-warning">{{ $totalRegistered - $totalAttended }}</strong>
                     </div>
                 </div>
-                <div class="col-auto ms-auto d-flex gap-2">
+                <div class="col-auto ms-auto d-flex flex-wrap gap-2">
+                    <div class="btn-group">
+                        <a href="{{ route('attendances.export', ['event' => $event->id, 'format' => 'csv']) }}" class="btn btn-outline-success">
+                            Ekspor CSV
+                        </a>
+                        <a href="{{ route('attendances.export', ['event' => $event->id, 'format' => 'excel']) }}" class="btn btn-success">
+                            Ekspor Excel
+                        </a>
+                    </div>
                     <a href="{{ route('attendances.scan', $event->id) }}" class="btn btn-primary">
                         Buka Scanner QR
                     </a>

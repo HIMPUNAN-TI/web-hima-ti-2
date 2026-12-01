@@ -170,4 +170,60 @@ class AttendanceController extends Controller
             'totalAttended' => $totalAttended,
         ]);
     }
+
+    /**
+     * Ekspor daftar kehadiran peserta kegiatan ke CSV atau Excel (Requirement 8).
+     */
+    public function export(Request $request, Event $event)
+    {
+        $format = strtolower($request->query('format', 'csv'));
+
+        $participants = Payment::with(['attendance'])
+            ->where('event_id', $event->id)
+            ->whereIn('status', [Payment::STATUS_VALID, Payment::STATUS_REGISTERED])
+            ->orderBy('name')
+            ->get();
+
+        $headers = [
+            'No',
+            'Kode Tiket',
+            'Nomor Registrasi',
+            'Nama Peserta',
+            'NIM',
+            'Institusi',
+            'Email',
+            'No. HP',
+            'Status Kehadiran',
+            'Waktu Check-In',
+        ];
+
+        $rows = $participants->values()->map(function ($p, $index) {
+            return [
+                $index + 1,
+                $p->ticket_code ?? '-',
+                $p->registration_code ?? '-',
+                $p->name,
+                $p->nim ?? '-',
+                $p->institution ?? '-',
+                $p->email,
+                $p->telephone_number,
+                $p->attendance ? 'Hadir' : 'Belum Hadir',
+                $p->attendance ? $p->attendance->checked_in_at->format('Y-m-d H:i:s') : '-',
+            ];
+        });
+
+        $slug = \Illuminate\Support\Str::slug($event->name, '_');
+        $filename = "daftar_hadir_{$slug}_" . date('Ymd_His');
+
+        if ($format === 'excel' || $format === 'xls') {
+            return \App\Services\ExportService::toExcel(
+                $filename,
+                "Daftar Hadir: {$event->name}",
+                $headers,
+                $rows
+            );
+        }
+
+        return \App\Services\ExportService::toCsv($filename, $headers, $rows);
+    }
 }

@@ -6,6 +6,7 @@ use App\Models\Payment;
 use App\Models\Event;
 use App\Mail\PaymentApprovedMail;
 use App\Mail\PaymentRejectedMail;
+use App\Services\ExportService;
 use App\Services\ReceiptService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,16 +19,19 @@ class PaymentController extends Controller
 {
     public function index()
     {
-        $payments = Payment::with(['event'])->latest()->get();
+        $payments = Payment::with(['event', 'attendance'])->latest()->get();
         $events = Event::orderBy('name')->get(['id', 'name']);
         $statuses = [
+            Payment::STATUS_UNPAID,
             Payment::STATUS_PENDING,
             Payment::STATUS_CHECKING,
             Payment::STATUS_VALID,
+            Payment::STATUS_REGISTERED,
             Payment::STATUS_REJECTED,
+            Payment::STATUS_EXPIRED,
         ];
         $viewData = [
-            'title' => 'Payments',
+            'title' => 'Payments & Laporan Peserta',
             'payments' => $payments,
             'events' => $events,
             'statuses' => $statuses,
@@ -181,5 +185,82 @@ class PaymentController extends Controller
         }
 
         return ReceiptService::downloadPdf($payment);
+    }
+
+    /**
+     * Ekspor data peserta dan pembayaran ke CSV atau Excel (Requirement 8).
+     */
+    public function export(Request $request)
+    {
+        $format = strtolower($request->query('format', 'csv'));
+        $eventName = $request->query('event');
+        $status = $request->query('status');
+
+        $query = Payment::with(['event', 'attendance'])->latest();
+
+        if (!empty($eventName)) {
+            $query->whereHas('event', function ($q) use ($eventName) {
+                $q->where('name', $eventName);
+            });
+        }
+
+        if (!empty($status)) {
+            $query->where('status', $status);
+        }
+
+        $payments = $query->get();
+
+        $headers = [
+            'No',
+            'Nomor Registrasi',
+            'Nomor Kuitansi',
+            'Kode Tiket',
+            'Nama Peserta',
+            'Email',
+            'NIM',
+            'No. HP',
+            'Institusi',
+            'Kegiatan',
+            'Nominal (Rp)',
+            'Status Pembayaran',
+            'Alasan Penolakan',
+            'Tanggal Daftar',
+            'Tanggal Verifikasi',
+            'Status Kehadiran',
+        ];
+
+        $rows = $payments->values()->map(function ($p, $index) {
+            return [
+                $index + 1,
+                $p->registration_code ?? '-',
+                $p->receipt_number ?? '-',
+                $p->ticket_code ?? '-',
+                $p->name,
+                $p->email,
+                $p->nim ?? '-',
+                $p->telephone_number,
+                $p->institution ?? '-',
+                $p->event->name ?? '-',
+                (int) ($p->event->price ?? 0),
+                ucfirst($p->status),
+                $p->decline_reason ?? '-',
+                $p->created_at ? $p->created_at->format('Y-m-d H:i') : '-',
+                $p->verified_at ? $p->verified_at->format('Y-m-d H:i') : '-',
+                $p->attendance ? 'Hadir (' . $p->attendance->checked_in_at->format('H:i') . ')' : 'Belum Hadir',
+            ];
+        });
+
+        $filename = 'laporan_peserta_pembayaran_' . date('Ymd_His');
+
+        if ($format === 'excel' || $format === 'xls') {
+            return ExportService::toExcel(
+                $filename,
+                'Laporan Peserta & Pembayaran — HIMAPRODI TI ITB STIKOM Bali',
+                $headers,
+                $rows
+            );
+        }
+
+        return ExportService::toCsv($filename, $headers, $rows);
     }
 }
