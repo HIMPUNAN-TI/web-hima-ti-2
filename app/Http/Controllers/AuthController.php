@@ -198,7 +198,7 @@ class AuthController extends Controller
     {
         if ($provider === 'microsoft') {
             // Jika package socialiteproviders/microsoft-azure terpasang, gunakan driver 'azure'
-            return class_exists(\SocialiteProviders\MicrosoftAzure\MicrosoftAzureExtendSocialite::class) ? 'azure' : 'microsoft';
+            return class_exists(\SocialiteProviders\Azure\AzureExtendSocialite::class) ? 'azure' : 'microsoft';
         }
         return $provider;
     }
@@ -232,9 +232,20 @@ class AuthController extends Controller
 
         try {
             $driver = $this->getSocialiteDriver($provider);
-            $socialUser = Socialite::driver($driver)->user();
+            try {
+                $socialUser = Socialite::driver($driver)->user();
+            } catch (\Laravel\Socialite\Two\InvalidStateException $stateEx) {
+                // Di localhost sering terjadi mismatch session antara 127.0.0.1 dan localhost
+                if (app()->environment('local')) {
+                    $socialUser = Socialite::driver($driver)->stateless()->user();
+                } else {
+                    throw $stateEx;
+                }
+            }
         } catch (\Exception $e) {
-            return redirect()->route('login')->with('error', 'Gagal masuk menggunakan ' . ucfirst($provider) . '. Silakan coba lagi.');
+            \Illuminate\Support\Facades\Log::error("OAuth {$provider} callback error: " . get_class($e) . ' - ' . $e->getMessage());
+            $detail = config('app.debug') ? ' (' . class_basename($e) . ': ' . $e->getMessage() . ')' : '';
+            return redirect()->route('login')->with('error', 'Gagal masuk menggunakan ' . ucfirst($provider) . '. Silakan coba lagi.' . $detail);
         }
 
         $providerIdColumn = $provider . '_id';

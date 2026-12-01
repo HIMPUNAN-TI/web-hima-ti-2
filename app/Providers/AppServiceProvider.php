@@ -24,10 +24,10 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
 
-        if (class_exists(\SocialiteProviders\Manager\SocialiteWasCalled::class) && class_exists(\SocialiteProviders\MicrosoftAzure\MicrosoftAzureExtendSocialite::class)) {
+        if (class_exists(\SocialiteProviders\Manager\SocialiteWasCalled::class) && class_exists(\SocialiteProviders\Azure\AzureExtendSocialite::class)) {
             \Illuminate\Support\Facades\Event::listen(
                 \SocialiteProviders\Manager\SocialiteWasCalled::class,
-                [\SocialiteProviders\MicrosoftAzure\MicrosoftAzureExtendSocialite::class, 'handle']
+                [\SocialiteProviders\Azure\AzureExtendSocialite::class, 'handle']
             );
         }
     }
