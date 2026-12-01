@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Auth;
 
 class RoleMiddleware
 {
-    public function handle(Request $request, Closure $next, string $role)
+    public function handle(Request $request, Closure $next, string ...$roles)
     {
         if (!Auth::check()) {
             return redirect()->route('login');
@@ -16,11 +16,16 @@ class RoleMiddleware
 
         $user = Auth::user();
 
-        if ($user->role !== $role) {
-            // Redirect to their own dashboard
-            return $user->role === 'admin'
-                ? redirect('/admin/dashboard')
-                : redirect('/dashboard');
+        if (!in_array($user->role, $roles, true)) {
+            if ($user->role === 'admin') {
+                return redirect('/admin/dashboard');
+            }
+
+            if ($user->role === 'panitia') {
+                abort(403, 'Anda tidak memiliki hak akses ke halaman ini. Fitur ini khusus untuk Admin.');
+            }
+
+            return redirect('/dashboard');
         }
 
         return $next($request);

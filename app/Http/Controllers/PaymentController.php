@@ -19,8 +19,19 @@ class PaymentController extends Controller
 {
     public function index()
     {
-        $payments = Payment::with(['event', 'attendance'])->latest()->get();
-        $events = Event::orderBy('name')->get(['id', 'name']);
+        $user = Auth::user();
+        if ($user->isPanitia()) {
+            $eventIds = $user->assignedEventIds();
+            $payments = Payment::with(['event', 'attendance'])
+                ->whereIn('event_id', $eventIds)
+                ->latest()
+                ->get();
+            $events = Event::whereIn('id', $eventIds)->orderBy('name')->get(['id', 'name']);
+        } else {
+            $payments = Payment::with(['event', 'attendance'])->latest()->get();
+            $events = Event::orderBy('name')->get(['id', 'name']);
+        }
+
         $statuses = [
             Payment::STATUS_UNPAID,
             Payment::STATUS_PENDING,
@@ -41,6 +52,11 @@ class PaymentController extends Controller
 
     public function show(Payment $payment)
     {
+        $user = Auth::user();
+        if (!$user->canAccessEvent($payment->event_id)) {
+            abort(403, 'Anda tidak memiliki hak akses untuk melihat data pembayaran kegiatan ini.');
+        }
+
         $payment->load(['event']);
         $declineReasons = Payment::getDeclineReasons();
         $viewData = [
@@ -53,6 +69,10 @@ class PaymentController extends Controller
 
     public function update(Request $request, Payment $payment)
     {
+        $user = Auth::user();
+        if (!$user->canAccessEvent($payment->event_id, 'can_verify_payment')) {
+            abort(403, 'Anda tidak memiliki izin untuk memverifikasi pembayaran pada kegiatan ini.');
+        }
         $validated = $request->validate([
             'status' => ['required', 'string', 'in:' . implode(',', [
                 Payment::STATUS_PENDING,
@@ -173,6 +193,11 @@ class PaymentController extends Controller
      */
     public function downloadReceipt(Payment $payment)
     {
+        $user = Auth::user();
+        if (!$user->canAccessEvent($payment->event_id)) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengunduh kuitansi kegiatan ini.');
+        }
+
         if ($payment->status !== Payment::STATUS_VALID) {
             return redirect()->back()->with('error', 'Kuitansi hanya dapat diunduh untuk pembayaran yang telah berstatus Valid / Lunas.');
         }
@@ -188,15 +213,31 @@ class PaymentController extends Controller
     }
 
     /**
-     * Ekspor data peserta dan pembayaran ke CSV atau Excel (Requirement 8).
+     * Ekspor data peserta dan pembayaran ke CSV atau Excel (Requirement 8 & 9).
      */
     public function export(Request $request)
     {
+        $user = Auth::user();
         $format = strtolower($request->query('format', 'csv'));
         $eventName = $request->query('event');
         $status = $request->query('status');
 
         $query = Payment::with(['event', 'attendance'])->latest();
+
+        if ($user->isPanitia()) {
+            $exportableEventIds = $user->assignedEventIds('can_export_report');
+            if (empty($exportableEventIds)) {
+                abort(403, 'Anda tidak memiliki izin untuk mengekspor laporan.');
+            }
+            $query->whereIn('event_id', $exportableEventIds);
+
+            if (!empty($eventName)) {
+                $targetEvent = Event::where('name', $eventName)->first();
+                if (!$targetEvent || !in_array($targetEvent->id, $exportableEventIds, true)) {
+                    abort(403, 'Anda tidak memiliki izin untuk mengekspor laporan kegiatan ini.');
+                }
+            }
+        }
 
         if (!empty($eventName)) {
             $query->whereHas('event', function ($q) use ($eventName) {

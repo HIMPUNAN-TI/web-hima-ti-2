@@ -109,8 +109,8 @@ class AuthController extends Controller
                     $user->save();
                 }
 
-                if ($user->role !== 'admin') {
-                    return redirect()->back()->withErrors(['email' => 'Akun ini bukan admin. Gunakan halaman login member.'])->withInput();
+                if (!in_array($user->role, ['admin', 'panitia'], true)) {
+                    return redirect()->back()->withErrors(['email' => 'Akun ini bukan admin atau panitia. Gunakan halaman login member.'])->withInput();
                 }
 
                 Auth::login($user, $remember);

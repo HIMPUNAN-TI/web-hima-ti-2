@@ -52,7 +52,8 @@
                             <label class="form-label required">Role</label>
                             <div>
                                 <select name="role" class="form-select @error('role') is-invalid @enderror">
-                                    <option value="member" {{ old('role') === 'member' ? 'selected' : '' }}>Member</option>
+                                    <option value="member" {{ old('role') === 'member' ? 'selected' : '' }}>Member (Peserta)</option>
+                                    <option value="panitia" {{ old('role') === 'panitia' ? 'selected' : '' }}>Panitia</option>
                                     <option value="admin" {{ old('role') === 'admin' ? 'selected' : '' }}>Admin</option>
                                 </select>
                                 @error('role')
@@ -60,6 +61,8 @@
                                 @enderror
                             </div>
                         </div>
+
+                        @include('admin.users._panitia_permissions')
                     </div>
                     <div class="card-footer text-end">
                         <button type="submit" class="btn btn-primary">Submit</button>

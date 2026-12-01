@@ -54,7 +54,9 @@
                             <div>
                                 <select name="role" class="form-select @error('role') is-invalid @enderror">
                                     <option value="member" {{ old('role', $user->role) === 'member' ? 'selected' : '' }}>
-                                        Member</option>
+                                        Member (Peserta)</option>
+                                    <option value="panitia" {{ old('role', $user->role) === 'panitia' ? 'selected' : '' }}>
+                                        Panitia</option>
                                     <option value="admin" {{ old('role', $user->role) === 'admin' ? 'selected' : '' }}>
                                         Admin
                                     </option>
@@ -64,6 +66,8 @@
                                 @enderror
                             </div>
                         </div>
+
+                        @include('admin.users._panitia_permissions')
                     </div>
                     <div class="card-footer text-end">
                         <button type="submit" class="btn btn-primary">Submit</button>

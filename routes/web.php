@@ -111,24 +111,30 @@ Route::middleware('auth')->group(function () {
     // Akses Bukti Pembayaran Privat dengan Otorisasi (Requirement 4 & 10)
     Route::get('/payments/{code}/proof', [LandingPageController::class, 'viewProofOfPayment'])->name('landing.payments.proof');
 
-    // Admin Area
-    Route::middleware('role:admin')->prefix('admin')->group(function () {
+    // Panel Admin & Panitia (Requirement 9)
+    Route::middleware('role:admin,panitia')->prefix('admin')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('admin.dashboard.index');
 
-        Route::resource('users', UsersController::class);
-        Route::resource('members', MembersController::class);
-        Route::resource('events', EventController::class);
+        // Pembayaran & Laporan (Panitia dibatasi ke kegiatan yang ditugaskan di controller)
         Route::get('/payments/export', [PaymentController::class, 'export'])->name('payments.export');
         Route::get('/payments/{payment}/receipt', [PaymentController::class, 'downloadReceipt'])->name('payments.receipt');
-        Route::resource('payments', PaymentController::class)->only(['index', 'show', 'update', 'destroy']);
-        Route::resource('bank-accounts', BankAccountController::class);
-        Route::patch('bank-accounts/{bank_account}/toggle', [BankAccountController::class, 'toggleActive'])->name('bank-accounts.toggle');
+        Route::resource('payments', PaymentController::class)->only(['index', 'show', 'update']);
 
-        // Absensi & Pemindai QR Code (Requirement 7 & 8)
+        // Absensi & Pemindai QR Code (Requirement 7, 8 & 9)
         Route::get('attendances', [AttendanceController::class, 'index'])->name('attendances.index');
         Route::get('attendances/{event}/scan', [AttendanceController::class, 'scan'])->name('attendances.scan');
         Route::post('attendances/{event}/check-in', [AttendanceController::class, 'checkIn'])->name('attendances.check-in');
         Route::get('attendances/{event}/list', [AttendanceController::class, 'list'])->name('attendances.list');
         Route::get('attendances/{event}/export', [AttendanceController::class, 'export'])->name('attendances.export');
+
+        // Khusus Admin (Kelola Kegiatan, Rekening, Pengguna, Hak Akses, Hapus Pembayaran)
+        Route::middleware('role:admin')->group(function () {
+            Route::resource('users', UsersController::class);
+            Route::resource('members', MembersController::class);
+            Route::resource('events', EventController::class);
+            Route::delete('/payments/{payment}', [PaymentController::class, 'destroy'])->name('payments.destroy');
+            Route::resource('bank-accounts', BankAccountController::class);
+            Route::patch('bank-accounts/{bank_account}/toggle', [BankAccountController::class, 'toggleActive'])->name('bank-accounts.toggle');
+        });
     });
 });

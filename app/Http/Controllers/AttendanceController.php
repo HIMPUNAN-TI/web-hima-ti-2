@@ -15,7 +15,14 @@ class AttendanceController extends Controller
      */
     public function index()
     {
-        $events = Event::orderByDesc('id')->get()->map(function ($event) {
+        $user = Auth::user();
+        $eventsQuery = Event::orderByDesc('id');
+
+        if ($user->isPanitia()) {
+            $eventsQuery->whereIn('id', $user->assignedEventIds('can_manage_attendance'));
+        }
+
+        $events = $eventsQuery->get()->map(function ($event) {
             $event->total_registered = Payment::where('event_id', $event->id)
                 ->whereIn('status', [Payment::STATUS_VALID, Payment::STATUS_REGISTERED])
                 ->count();
@@ -34,6 +41,9 @@ class AttendanceController extends Controller
      */
     public function scan(Event $event)
     {
+        if (!Auth::user()->canAccessEvent($event->id, 'can_manage_attendance')) {
+            abort(403, 'Anda tidak memiliki izin untuk mencatat kehadiran pada kegiatan ini.');
+        }
         $totalRegistered = Payment::where('event_id', $event->id)
             ->whereIn('status', [Payment::STATUS_VALID, Payment::STATUS_REGISTERED])
             ->count();
@@ -60,6 +70,14 @@ class AttendanceController extends Controller
      */
     public function checkIn(Request $request, Event $event)
     {
+        if (!Auth::user()->canAccessEvent($event->id, 'can_manage_attendance')) {
+            return response()->json([
+                'success' => false,
+                'status' => 'forbidden',
+                'message' => 'Anda tidak memiliki izin untuk mencatat kehadiran pada kegiatan ini.',
+            ], 403);
+        }
+
         $request->validate([
             'code' => 'required|string|max:100',
         ]);
@@ -153,6 +171,10 @@ class AttendanceController extends Controller
      */
     public function list(Event $event)
     {
+        if (!Auth::user()->canAccessEvent($event->id, 'can_manage_attendance')) {
+            abort(403, 'Anda tidak memiliki izin untuk melihat daftar hadir kegiatan ini.');
+        }
+
         $participants = Payment::with(['attendance.scanner'])
             ->where('event_id', $event->id)
             ->whereIn('status', [Payment::STATUS_VALID, Payment::STATUS_REGISTERED])
@@ -176,6 +198,10 @@ class AttendanceController extends Controller
      */
     public function export(Request $request, Event $event)
     {
+        if (!Auth::user()->canAccessEvent($event->id, 'can_export_report')) {
+            abort(403, 'Anda tidak memiliki izin untuk mengekspor daftar hadir kegiatan ini.');
+        }
+
         $format = strtolower($request->query('format', 'csv'));
 
         $participants = Payment::with(['attendance'])

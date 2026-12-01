@@ -108,6 +108,7 @@
                                             </svg>
                                             Detail
                                         </a>
+                                        @if (Auth::user()->isAdmin())
                                         <button type="button" class="btn btn-danger delete-payment"
                                             data-payment-id="{{ $payment->id }}" data-member-name="{{ $payment->name }}">
                                             <svg xmlns="http://www.w3.org/2000/svg"
@@ -123,6 +124,7 @@
                                             </svg>
                                             Hapus
                                         </button>
+                                        @endif
                                     </td>
                                 </tr>
                                 @empty

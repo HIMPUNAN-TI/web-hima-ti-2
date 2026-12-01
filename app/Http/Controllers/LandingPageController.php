@@ -371,7 +371,7 @@ class LandingPageController extends Controller
             return redirect()->route('login');
         }
 
-        if ($user->role !== 'admin' && $payment->member_id !== $user->member?->id) {
+        if (!$user->canAccessEvent($payment->event_id) && $payment->member_id !== $user->member?->id) {
             abort(403, 'Anda tidak memiliki izin untuk melihat berkas bukti pembayaran ini.');
         }
 
@@ -400,7 +400,7 @@ class LandingPageController extends Controller
             return redirect()->route('login');
         }
 
-        if ($user->role !== 'admin' && $payment->member_id !== $user->member?->id) {
+        if (!$user->canAccessEvent($payment->event_id) && $payment->member_id !== $user->member?->id) {
             abort(403, 'Anda tidak memiliki hak akses untuk mengunduh kuitansi ini.');
         }
 
@@ -430,7 +430,7 @@ class LandingPageController extends Controller
             return redirect()->route('login');
         }
 
-        if ($user->role !== 'admin' && $payment->member_id !== $user->member?->id) {
+        if (!$user->canAccessEvent($payment->event_id) && $payment->member_id !== $user->member?->id) {
             abort(403, 'Anda tidak memiliki hak akses untuk melihat tiket ini.');
         }
 
@@ -458,7 +458,7 @@ class LandingPageController extends Controller
             return redirect()->route('login');
         }
 
-        if ($user->role !== 'admin' && $payment->member_id !== $user->member?->id) {
+        if (!$user->canAccessEvent($payment->event_id) && $payment->member_id !== $user->member?->id) {
             abort(403, 'Anda tidak memiliki hak akses untuk mengunduh tiket ini.');
         }
 

@@ -115,6 +115,7 @@
                             </a>
                         </li>
 
+                        @if (Auth::user()->isAdmin())
                         <li class="nav-item">
                             <a class="nav-link" href="{{ route('users.index') }}">
                                 <span
@@ -129,7 +130,7 @@
                                     </svg>
                                 </span>
                                 <span class="nav-link-title">
-                                    Pengguna (User)
+                                    Pengguna &amp; Hak Akses
                                 </span>
                             </a>
                         </li>
@@ -177,6 +178,7 @@
                                 </span>
                             </a>
                         </li>
+                        @endif
 
                         <li class="nav-item">
                             <a class="nav-link" href="{{ route('attendances.index') }}">
@@ -229,6 +231,7 @@
                             </a>
                         </li>
 
+                        @if (Auth::user()->isAdmin())
                         <li class="nav-item">
                             <a class="nav-link" href="{{ route('bank-accounts.index') }}">
                                 <span
@@ -253,6 +256,7 @@
                                 </span>
                             </a>
                         </li>
+                        @endif
                     </ul>
                 </div>
             </div>

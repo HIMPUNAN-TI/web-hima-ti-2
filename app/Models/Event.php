@@ -43,6 +43,13 @@ class Event extends Model
         return $this->hasMany(Payment::class, 'event_id');
     }
 
+    public function panitia()
+    {
+        return $this->belongsToMany(User::class, 'event_panitia', 'event_id', 'user_id')
+            ->withPivot(['can_verify_payment', 'can_manage_attendance', 'can_export_report'])
+            ->withTimestamps();
+    }
+
     /**
      * Menghitung total pendaftar aktif (bukan ditolak)
      */
