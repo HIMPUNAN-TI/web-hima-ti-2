@@ -254,6 +254,13 @@ class LandingPageController extends Controller
                                 })
                                 ->orderBy('created_at', 'desc')
                                 ->get();
+
+        // Otomatis tandai kedaluwarsa jika belum mengirim bukti hingga batas pembayaran lewat
+        foreach ($registrations as $reg) {
+            if ($reg->status === Payment::STATUS_UNPAID && $reg->isPaymentExpired()) {
+                $reg->update(['status' => Payment::STATUS_EXPIRED]);
+            }
+        }
     
         return view('landing.profile.my-events', compact('registrations', 'title'));
     }

@@ -51,12 +51,12 @@ class Event extends Model
     }
 
     /**
-     * Menghitung total pendaftar aktif (bukan ditolak)
+     * Menghitung total pendaftar aktif (bukan ditolak atau kedaluwarsa)
      */
     public function getRegisteredCountAttribute(): int
     {
         return $this->payments()
-            ->where('status', '!=', Payment::STATUS_REJECTED)
+            ->whereNotIn('status', [Payment::STATUS_REJECTED, Payment::STATUS_EXPIRED])
             ->count();
     }
 
