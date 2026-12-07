@@ -102,11 +102,19 @@ class Event extends Model
 
     public function getPosterUrlAttribute()
     {
-        return $this->poster ? asset('image/events/posters/' . $this->poster) : null;
+        return \App\Services\CloudflareR2Service::getPublicAssetUrl(
+            $this->poster,
+            'events/posters',
+            'image/events/posters'
+        );
     }
 
     public function getCertificateUrlAttribute()
     {
-        return $this->certificate ? asset('image/events/certificates/' . $this->certificate) : null;
+        return \App\Services\CloudflareR2Service::getPublicAssetUrl(
+            $this->certificate,
+            'events/certificates',
+            'image/events/certificates'
+        );
     }
 }

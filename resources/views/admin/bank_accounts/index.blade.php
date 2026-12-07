@@ -72,7 +72,7 @@
                                 <td>{{ $account->account_name }}</td>
                                 <td>
                                     @if ($account->qr_code_image)
-                                        <a href="{{ asset('images/bank_qr/' . $account->qr_code_image) }}" target="_blank" class="btn btn-outline-secondary btn-sm">
+                                        <a href="{{ $account->qr_code_url }}" target="_blank" class="btn btn-outline-secondary btn-sm">
                                             <i class="fa-solid fa-qrcode me-1"></i> Lihat QR
                                         </a>
                                     @else

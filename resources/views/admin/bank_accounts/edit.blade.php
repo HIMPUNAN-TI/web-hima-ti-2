@@ -56,7 +56,7 @@
                             @if ($bankAccount->qr_code_image)
                                 <div class="mt-2">
                                     <span class="text-muted small">QR saat ini:</span>
-                                    <a href="{{ asset('images/bank_qr/' . $bankAccount->qr_code_image) }}" target="_blank" class="ms-2">
+                                    <a href="{{ $bankAccount->qr_code_url }}" target="_blank" class="ms-2">
                                         Lihat Gambar
                                     </a>
                                 </div>

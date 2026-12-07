@@ -244,8 +244,8 @@
 
                                                 @if ($account->qr_code_image)
                                                     <div class="flex-shrink-0 text-center">
-                                                        <a href="{{ asset('images/bank_qr/' . $account->qr_code_image) }}" target="_blank" class="inline-block p-1 border rounded-lg bg-white shadow-sm hover:shadow-md transition">
-                                                            <img src="{{ asset('images/bank_qr/' . $account->qr_code_image) }}" alt="QRIS {{ $account->bank_name }}" class="w-16 h-16 object-contain">
+                                                        <a href="{{ $account->qr_code_url }}" target="_blank" class="inline-block p-1 border rounded-lg bg-white shadow-sm hover:shadow-md transition">
+                                                            <img src="{{ $account->qr_code_url }}" alt="QRIS {{ $account->bank_name }}" class="w-16 h-16 object-contain">
                                                             <span class="text-[10px] text-gray-500 block mt-0.5">Buka QRIS</span>
                                                         </a>
                                                     </div>

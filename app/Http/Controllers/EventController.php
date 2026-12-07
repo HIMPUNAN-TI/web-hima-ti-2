@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Services\CloudflareR2Service;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -82,31 +83,24 @@ class EventController extends Controller
                 'maps' => $validated['maps'] ?? null,
             ];
 
-            // Pastikan folder upload tujuan tersedia
-            $postersDir = public_path('image/events/posters');
-            if (!is_dir($postersDir)) {
-                mkdir($postersDir, 0755, true);
-            }
-
-            $certsDir = public_path('image/events/certificates');
-            if (!is_dir($certsDir)) {
-                mkdir($certsDir, 0755, true);
-            }
-
-            // Handle poster upload
+            // Handle poster upload (Cloudflare R2 public CDN or local fallback)
             if ($request->hasFile('poster')) {
-                $posterFile = $request->file('poster');
-                $posterName = time() . '_poster_' . $posterFile->getClientOriginalName();
-                $posterFile->move($postersDir, $posterName);
-                $eventData['poster'] = $posterName;
+                $eventData['poster'] = CloudflareR2Service::uploadPublicAsset(
+                    $request->file('poster'),
+                    'events/posters',
+                    'image/events/posters',
+                    'poster'
+                );
             }
 
-            // Handle certificate upload
+            // Handle certificate upload (Cloudflare R2 public CDN or local fallback)
             if ($request->hasFile('certificate')) {
-                $certificateFile = $request->file('certificate');
-                $certificateName = time() . '_certificate_' . $certificateFile->getClientOriginalName();
-                $certificateFile->move($certsDir, $certificateName);
-                $eventData['certificate'] = $certificateName;
+                $eventData['certificate'] = CloudflareR2Service::uploadPublicAsset(
+                    $request->file('certificate'),
+                    'events/certificates',
+                    'image/events/certificates',
+                    'certificate'
+                );
             }
 
             Event::create($eventData);
@@ -184,45 +178,26 @@ class EventController extends Controller
                 'maps' => $validated['maps'] ?? $event->maps,
             ];
 
-            // Pastikan folder upload tujuan tersedia
-            $postersDir = public_path('image/events/posters');
-            if (!is_dir($postersDir)) {
-                mkdir($postersDir, 0755, true);
-            }
-
-            $certsDir = public_path('image/events/certificates');
-            if (!is_dir($certsDir)) {
-                mkdir($certsDir, 0755, true);
-            }
-
-            // Handle poster upload
+            // Handle poster upload (Cloudflare R2 public CDN or local fallback)
             if ($request->hasFile('poster')) {
-                // Delete old poster if exists
-                try {
-                    if ($event->poster && file_exists($postersDir . '/' . $event->poster)) {
-                        @unlink($postersDir . '/' . $event->poster);
-                    }
-                } catch (\Throwable $e) {}
-                
-                $posterFile = $request->file('poster');
-                $posterName = time() . '_poster_' . $posterFile->getClientOriginalName();
-                $posterFile->move($postersDir, $posterName);
-                $eventData['poster'] = $posterName;
+                $eventData['poster'] = CloudflareR2Service::uploadPublicAsset(
+                    $request->file('poster'),
+                    'events/posters',
+                    'image/events/posters',
+                    'poster',
+                    $event->poster
+                );
             }
 
-            // Handle certificate upload
+            // Handle certificate upload (Cloudflare R2 public CDN or local fallback)
             if ($request->hasFile('certificate')) {
-                // Delete old certificate if exists
-                try {
-                    if ($event->certificate && file_exists($certsDir . '/' . $event->certificate)) {
-                        @unlink($certsDir . '/' . $event->certificate);
-                    }
-                } catch (\Throwable $e) {}
-                
-                $certificateFile = $request->file('certificate');
-                $certificateName = time() . '_certificate_' . $certificateFile->getClientOriginalName();
-                $certificateFile->move($certsDir, $certificateName);
-                $eventData['certificate'] = $certificateName;
+                $eventData['certificate'] = CloudflareR2Service::uploadPublicAsset(
+                    $request->file('certificate'),
+                    'events/certificates',
+                    'image/events/certificates',
+                    'certificate',
+                    $event->certificate
+                );
             }
 
             $event->update($eventData);
@@ -240,14 +215,8 @@ class EventController extends Controller
     public function destroy(Event $event)
     {
         try {
-            // Delete associated files
-            if ($event->poster && file_exists(public_path('image/events/posters/' . $event->poster))) {
-                unlink(public_path('image/events/posters/' . $event->poster));
-            }
-            
-            if ($event->certificate && file_exists(public_path('image/events/certificates/' . $event->certificate))) {
-                unlink(public_path('image/events/certificates/' . $event->certificate));
-            }
+            CloudflareR2Service::deletePublicAsset($event->poster, 'events/posters', 'image/events/posters');
+            CloudflareR2Service::deletePublicAsset($event->certificate, 'events/certificates', 'image/events/certificates');
 
             $event->delete();
 

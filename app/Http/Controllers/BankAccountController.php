@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BankAccount;
+use App\Services\CloudflareR2Service;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 
@@ -37,12 +38,12 @@ class BankAccountController extends Controller
 
         $qrCodeName = null;
         if ($request->hasFile('qr_code_image')) {
-            $qrPath = public_path('images/bank_qr');
-            if (!File::exists($qrPath)) {
-                File::makeDirectory($qrPath, 0755, true);
-            }
-            $qrCodeName = time() . '_qr_' . $request->file('qr_code_image')->getClientOriginalName();
-            $request->file('qr_code_image')->move($qrPath, $qrCodeName);
+            $qrCodeName = CloudflareR2Service::uploadPublicAsset(
+                $request->file('qr_code_image'),
+                'bank_qr',
+                'images/bank_qr',
+                'qr'
+            );
         }
 
         BankAccount::create([
@@ -78,20 +79,13 @@ class BankAccountController extends Controller
 
         $qrCodeName = $bankAccount->qr_code_image;
         if ($request->hasFile('qr_code_image')) {
-            $qrPath = public_path('images/bank_qr');
-            if (!File::exists($qrPath)) {
-                File::makeDirectory($qrPath, 0755, true);
-            }
-
-            // Remove old QR if exists
-            if ($qrCodeName && File::exists($qrPath . DIRECTORY_SEPARATOR . $qrCodeName)) {
-                try {
-                    File::delete($qrPath . DIRECTORY_SEPARATOR . $qrCodeName);
-                } catch (\Throwable $e) {}
-            }
-
-            $qrCodeName = time() . '_qr_' . $request->file('qr_code_image')->getClientOriginalName();
-            $request->file('qr_code_image')->move($qrPath, $qrCodeName);
+            $qrCodeName = CloudflareR2Service::uploadPublicAsset(
+                $request->file('qr_code_image'),
+                'bank_qr',
+                'images/bank_qr',
+                'qr',
+                $qrCodeName
+            );
         }
 
         $bankAccount->update([
@@ -108,14 +102,7 @@ class BankAccountController extends Controller
 
     public function destroy(BankAccount $bankAccount)
     {
-        if ($bankAccount->qr_code_image) {
-            $qrFile = public_path('images/bank_qr/' . $bankAccount->qr_code_image);
-            if (File::exists($qrFile)) {
-                try {
-                    File::delete($qrFile);
-                } catch (\Throwable $e) {}
-            }
-        }
+        CloudflareR2Service::deletePublicAsset($bankAccount->qr_code_image, 'bank_qr', 'images/bank_qr');
 
         $bankAccount->delete();
 

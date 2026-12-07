@@ -38,14 +38,14 @@ class BankAccount extends Model
     }
 
     /**
-     * Get QR Code image URL.
+     * Get QR Code image URL (Cloudflare R2 CDN or local fallback).
      */
     public function getQrCodeUrlAttribute(): ?string
     {
-        if (empty($this->qr_code_image)) {
-            return null;
-        }
-
-        return asset('images/bank_qr/' . $this->qr_code_image);
+        return \App\Services\CloudflareR2Service::getPublicAssetUrl(
+            $this->qr_code_image,
+            'bank_qr',
+            'images/bank_qr'
+        );
     }
 }

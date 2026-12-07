@@ -55,7 +55,13 @@ class TicketService
             'defaultFont' => 'Helvetica',
         ]);
 
+        $content = $pdf->output();
+        CloudflareR2Service::uploadPrivateBinary($content, 'tickets', $ticketCode . '.pdf');
+
         $filename = 'Tiket_' . $ticketCode . '.pdf';
-        return $pdf->download($filename);
+        return response($content, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ]);
     }
 }

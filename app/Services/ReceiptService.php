@@ -14,7 +14,13 @@ class ReceiptService
     public static function generatePdf(Payment $payment): string
     {
         $pdf = self::buildPdf($payment);
-        return $pdf->output();
+        $content = $pdf->output();
+
+        // Simpan arsip kuitansi PDF secara privat di Cloudflare R2 / private storage
+        $receiptKey = ($payment->receipt_number ?: $payment->registration_code) . '.pdf';
+        CloudflareR2Service::uploadPrivateBinary($content, 'receipts', $receiptKey);
+
+        return $content;
     }
 
     /**
@@ -22,9 +28,12 @@ class ReceiptService
      */
     public static function downloadPdf(Payment $payment): Response
     {
-        $pdf = self::buildPdf($payment);
+        $content = self::generatePdf($payment);
         $filename = 'Kuitansi_' . ($payment->receipt_number ?: $payment->registration_code) . '.pdf';
-        return $pdf->download($filename);
+        return response($content, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ]);
     }
 
     /**
