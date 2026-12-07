@@ -110,6 +110,24 @@ class CloudflareR2Service
     }
 
     /**
+     * Resolve URL for static landing assets (e.g. 'dash5.png', 'logo/hima.png').
+     */
+    public static function landingAsset(string $relativePath): string
+    {
+        $relativePath = ltrim($relativePath, '/');
+        if (File::exists(public_path('image/landing/' . $relativePath))) {
+            return asset('image/landing/' . $relativePath);
+        }
+
+        if (self::isConfigured() && self::hasPublicUrl()) {
+            $cdnBase = rtrim((string) config('filesystems.disks.r2.url'), '/');
+            return $cdnBase . '/public/landing/' . $relativePath;
+        }
+
+        return asset('image/landing/' . $relativePath);
+    }
+
+    /**
      * Delete a public asset from R2 and/or local disk.
      */
     public static function deletePublicAsset(?string $filename, string $r2Folder, string $localPublicDir): void

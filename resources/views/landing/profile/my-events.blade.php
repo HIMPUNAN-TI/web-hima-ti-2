@@ -2,7 +2,7 @@
 
 @section('page-title')
     <section class="hero min-h-[40vh] mt-[73px] justify-items-start"
-        style="background-image: url({{ asset('image/landing/dash5.png') }});">
+        style="background-image: url({{ \App\Services\CloudflareR2Service::landingAsset('dash5.png') }});">
         <div class="hero-overlay bg-[rgba(1,64,151,0.75)]"></div>
 
         <div class="hero-content text-neutral-content text-center px-8 md:px-16 lg:px-32">
@@ -81,7 +81,7 @@
                                     <!-- Event Image -->
                                     <div class="flex-shrink-0">
                                         <figure class="rounded-lg overflow-hidden w-full lg:w-64 h-48">
-                                            <img src="{{ asset('image/landing/event-1.jpg') }}"
+                                            <img src="{{ $registration->event?->poster_url ?? \App\Services\CloudflareR2Service::landingAsset('event-1.jpg') }}"
                                                 alt="{{ $registration->event->title ?? 'Event' }}"
                                                 class="w-full h-full object-cover">
                                         </figure>

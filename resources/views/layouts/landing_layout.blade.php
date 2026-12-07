@@ -62,7 +62,7 @@
                 </ul>
             </div>
             <a href="{{ route('landing.index') }}" class="inline-flex items-center gap-3">
-                <img src="{{ asset('image/landing/logo/hima.png') }}" alt="Logo" class="w-10 h-10" />
+                <img src="{{ \App\Services\CloudflareR2Service::landingAsset('logo/hima.png') }}" alt="Logo" class="w-10 h-10" />
                 <span class="text-xl text-primary font-bold hidden lg:inline">Himaprodi TI</span></a>
         </div>
         <div class="navbar-center hidden lg:flex">
@@ -189,7 +189,7 @@
                 <!-- Logo & Description Section -->
                 <div class="lg:col-span-1">
                     <a href="{{ route('landing.index') }}" class="inline-flex items-center gap-3 mb-4">
-                        <img src="{{ asset('image/landing/logo/hima.png') }}" alt="Logo Hima" class="w-12 h-12">
+                        <img src="{{ \App\Services\CloudflareR2Service::landingAsset('logo/hima.png') }}" alt="Logo Hima" class="w-12 h-12">
                         <div>
                             <div class="text-xl font-bold">Himaprodi TI</div>
                             <div class="text-sm opacity-60">ITB STIKOM BALI</div>

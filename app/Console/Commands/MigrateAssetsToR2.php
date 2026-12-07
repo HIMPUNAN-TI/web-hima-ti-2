@@ -52,6 +52,13 @@ class MigrateAssetsToR2 extends Command
                 'r2_prefix' => 'public/bank_qr',
                 'visibility' => 'public',
             ],
+            [
+                'label' => 'Aset Publik Landing (Banner, Galeri, Logo)',
+                'local_dir' => public_path('image/landing'),
+                'r2_prefix' => 'public/landing',
+                'visibility' => 'public',
+                'recursive' => true,
+            ],
             // Private files (diakses via presigned temporary URL)
             [
                 'label' => 'Bukti Pembayaran',
@@ -83,7 +90,7 @@ class MigrateAssetsToR2 extends Command
                 continue;
             }
 
-            $files = File::files($dir);
+            $files = !empty($map['recursive']) ? File::allFiles($dir) : File::files($dir);
             if (empty($files)) {
                 $this->line("- [{$map['label']}] Kosong, tidak ada file.");
                 continue;
@@ -93,11 +100,14 @@ class MigrateAssetsToR2 extends Command
 
             foreach ($files as $file) {
                 $filename = $file->getFilename();
-                if (str_starts_with($filename, '.')) {
+                if (str_starts_with($filename, '.') || str_ends_with(strtolower($filename), '.md')) {
                     continue;
                 }
 
-                $r2Path = $map['r2_prefix'] . '/' . $filename;
+                $relative = !empty($map['recursive'])
+                    ? str_replace('\\', '/', $file->getRelativePathname())
+                    : $filename;
+                $r2Path = $map['r2_prefix'] . '/' . ltrim($relative, '/');
 
                 try {
                     $stream = fopen($file->getRealPath(), 'r');
