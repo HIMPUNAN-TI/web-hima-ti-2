@@ -128,7 +128,7 @@
                             class="absolute top-4 left-4 bg-primary text-white text-xs font-semibold px-3 py-1 rounded-full z-10">
                             EVENT TERKINI
                         </span>
-                        <img src="{{ asset('image/events/posters/' . $highlightedEvent->poster) }}"
+                        <img src="{{ $highlightedEvent->poster_url }}"
                             alt="{{ $highlightedEvent->name }}"
                             class="w-full h-full object-cover min-h-[300px] max-h-[400px] lg:max-h-[500px] lg:min-h-full">
                     </div>
@@ -203,7 +203,7 @@
                                 class="absolute top-4 left-4 {{ $bgColor }} text-white text-xs font-semibold px-3 py-1 rounded-full z-10">
                                 {{ $statusText }}
                             </span>
-                            <img src="{{ asset('image/events/posters/' . $event->poster) }}" alt="{{ $event->name }}"
+                            <img src="{{ $event->poster_url }}" alt="{{ $event->name }}"
                                 class="w-full h-64 object-cover">
                         </div>
                         <div class="p-5">

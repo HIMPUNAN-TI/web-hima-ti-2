@@ -27,7 +27,7 @@
             <!-- Left Column - Event Poster -->
             <div class="w-full">
                 <div class="sticky top-24">
-                    <img src="{{ asset('image/events/posters/' . $event->poster) }}" alt="{{ $event->name }}"
+                    <img src="{{ $event->poster_url }}" alt="{{ $event->name }}"
                         class="w-full rounded-lg shadow-xl">
                 </div>
             </div>
